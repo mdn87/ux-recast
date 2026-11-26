@@ -34,3 +34,16 @@ def test_saved_nonsecret_settings_preserve_injected_process_credentials(tmp_path
     assert (command, args) == ("lugos-mcp", ["serve"])
     assert env["LUGOS_AUTOWORK_REQUEST_PROFILE"] == "review"
     assert env["LUGOS_OPERATOR_API_TOKEN"] == "synthetic-glas-token"
+
+
+def test_saved_review_roots_setting_is_accepted(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    roots = json.dumps(["C:/work/lugos", "C:/work/other-project"])
+    (tmp_path / ".claude.json").write_text(json.dumps({
+        "mcpServers": {"lugos": {
+            "command": "lugos-mcp",
+            "env": {"LUGOS_AUTOWORK_REQUEST_PROFILE": "review", "LUGOS_REVIEW_ALLOWED_ROOTS": roots},
+        }}
+    }), encoding="utf-8")
+    _command, _args, env = server_parameters(None)
+    assert env["LUGOS_REVIEW_ALLOWED_ROOTS"] == roots

@@ -252,7 +252,9 @@ def image_preflight(request, *, policy_path=None):
 def server_parameters(server_command):
     """The Lugos MCP server to launch: an explicit argv, else ~/.claude.json mcpServers.lugos.
 
-    Only nonsecret Autowork settings may come from the saved MCP configuration.
+    Only nonsecret settings may come from the saved MCP configuration: the
+    Autowork profile and source settings, and the review roots that the Lugos
+    server reads from its environment.
     Launch through GLAS when the child needs credentials."""
     if server_command:
         return server_command[0], list(server_command[1:]), dict(os.environ)
@@ -267,13 +269,14 @@ def server_parameters(server_command):
         "LUGOS_AUTOWORK_REQUEST_PROFILE",
         "LUGOS_AUTOWORK_RUNTIME_PROFILE",
         "LUGOS_AUTOWORK_SOURCE_ROOT",
+        "LUGOS_REVIEW_ALLOWED_ROOTS",
     }
     if not isinstance(configured, dict) or any(
         name not in allowed or not isinstance(value, str)
         for name, value in configured.items()
     ):
         raise ValueError(
-            "mcpServers.lugos env may contain only nonsecret Autowork settings; "
+            "mcpServers.lugos env may contain only nonsecret Autowork and review-root settings; "
             "launch through GLAS for credentials"
         )
     env = {**os.environ, **configured}
