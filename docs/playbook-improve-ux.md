@@ -59,9 +59,13 @@ Write the task contract, `ux/<task>/task.json` (`ux-recast validate task`): the 
 
 ## 2. Current flow and proposed flow
 
-Write `ux/<task>/flows.md` from `templates/flows.md`: the current flow as steps, with what the person must know or enter and where that comes from; the proposed flow with the structural changes and the reason for every kept step; alternatives compared briefly where the structure is open; the expert path; states and recovery. No cosmetic work is accepted before this exists.
+Write `ux/<task>/flows.md` from `templates/flows.md`. Document the current steps, what the person must know or enter and where that information comes from. For Assess, proceed directly to the stage 4 walkthrough of the current interface.
 
-Have a fresh evaluator walk the proposed flow before building. Put the proposed steps into `ux/<task>/evidence-plan.json` as `plan` (with current screenshots as `screenshots` if useful) and run a plan-stage checkpoint:
+For **Redesign only**, you may use the template's interaction discovery questions before drafting the proposed flow. Explore multiple concepts as needed within this pass, without another model call or checkpoint. Record at most one design hypothesis per flow in **Alternatives considered**. Keep it separate from findings, severity and repair budgets. It grants no authority to build. Keep the task and acceptance criteria frozen.
+
+Draft the proposed flow with structural changes, a reason for every kept step, a brief comparison of alternatives where the structure is open, the expert path, states and recovery. No cosmetic work is accepted before this exists.
+
+Have a fresh evaluator walk the proposed flow before building. Put only user-visible steps, controls and consequences in `ux/<task>/evidence-plan.json` as `plan`, with current screenshots as `screenshots` if useful. Exclude hypotheses, alternatives, rationale, predicted insights and transfer tasks. Run the plan-stage checkpoint:
 
 ```bash
 ux-recast control --project . --session <s> mode session --scope <task>
