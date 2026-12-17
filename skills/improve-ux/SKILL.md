@@ -1,6 +1,11 @@
 ---
 name: improve-ux
-description: Redesign, improve, review or critique the UX/UI of a project by organizing a task around the person's goal: brief, current and proposed flows, a complete visual design, a fresh-context cognitive walkthrough, verification and a before-and-after comparison, using ux-recast. Use when asked to improve the UX or UI of a project, redesign an interface, make a tool less awkward or more usable, review or critique a user interface, or suggest design improvements.
+description: >-
+  Redesign, improve, review or critique the UX/UI of a project around a person's goal.
+  Use UX Recast for a brief, current and proposed flows, visual design, a fresh-context
+  cognitive walkthrough, verification and a before-and-after comparison. Use when
+  asked to improve a project's UX or UI, redesign an interface, make a tool less
+  awkward or more usable, critique a user interface or suggest design improvements.
 ---
 
 # Improve the UX/UI of a project
