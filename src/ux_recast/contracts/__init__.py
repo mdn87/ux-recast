@@ -17,10 +17,19 @@ criteria, cited evidence, limitations, effort, and the six-value decision).
 ``lesson`` is the front matter of a project or shared lesson. ``documentation`` is the request
 for a style guide, component sheets or a motion presentation (``contracts.documentation``).
 """
+from hashlib import sha256
 from importlib import resources
 import json
 
-KINDS = ("task", "state", "packet", "receipt", "findings", "comparison", "lesson", "documentation")
+KINDS = ("task", "state", "packet", "receipt", "findings", "comparison", "lesson", "documentation", "check")
+
+ALLOWED_CHECKS = (
+    (
+        ("list", "item", "detail", "return"),
+        ("filtered", "scrolled", "similar_pair", "insert_before_open_item"),
+        "focus_returns_to_open_item",
+    ),
+)
 
 TASK_STRINGS = ("flow", "goal", "starting_conditions", "expected_outcome", "device_input", "source")
 STATE_MODES = {"off", "once", "session"}
@@ -327,11 +336,43 @@ def validate_lesson(lesson, where="lesson"):
     return lesson
 
 
+def validate_check(check, where="check"):
+    """Closed check@1 portable behavioral check definition: no free text, remedies, or unknown keys."""
+    if not isinstance(check, dict):
+        raise ContractError(where, "expected object")
+    required = {"roles", "setup", "predicate"}
+    extra = sorted(set(check.keys()) - required)
+    if extra:
+        raise ContractError(f"{where}.{extra[0]}", "unknown key in closed check@1 schema")
+    for key in ("roles", "setup"):
+        value = _require(check, key, list, where)
+        if not value or not all(isinstance(item, str) and item.strip() for item in value):
+            raise ContractError(f"{where}.{key}", "expected non-empty list of strings")
+        if len(set(value)) != len(value):
+            raise ContractError(f"{where}.{key}", "duplicate entries are not allowed")
+    predicate = _require(check, "predicate", str, where)
+    combo = (tuple(check["roles"]), tuple(check["setup"]), predicate)
+    if combo not in ALLOWED_CHECKS:
+        raise ContractError(where, "check combination is not an allowed check@1 definition")
+    return check
+
+
+def canonical_check_bytes(check):
+    """Canonical UTF-8 bytes of a validated check@1 payload (sorted keys, compact JSON, no trailing newline)."""
+    validate_check(check)
+    return json.dumps(check, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def check_digest(check):
+    """SHA-256 hex digest of canonical check@1 bytes."""
+    return sha256(canonical_check_bytes(check)).hexdigest()
+
+
 from ux_recast.contracts.documentation import validate_documentation  # noqa: E402
 
 _VALIDATORS = {"task": validate_task, "state": validate_state, "packet": validate_packet,
                "receipt": validate_receipt, "findings": validate_findings, "comparison": validate_comparison,
-               "lesson": validate_lesson, "documentation": validate_documentation}
+               "lesson": validate_lesson, "documentation": validate_documentation, "check": validate_check}
 
 
 def validate(kind, data):

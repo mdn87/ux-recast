@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Coverage study · UX Recast</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#172f32;--green:#126453;--rule:#d0d6cf;--paper:#f7f6f0;--mint:#b4f2cc;--coral:#ffbd96}
+body{margin:auto;max-width:1330px;padding:0 5% 36px;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+header,nav,.row,footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:19px 0;border-bottom:1px solid var(--rule)}
+.brand{gap:10px;letter-spacing:-.03em;font-weight:750}
+svg{width:31px;color:var(--green)}
+label,button,select{cursor:pointer;font:inherit}
+select,button{background:transparent;border:1px solid #84928b;color:inherit;padding:8px 13px;border-radius:6px;font-size:14px;min-height:44px}
+select{background:#fff}
+select:focus-visible,button:focus-visible{outline:3px solid #176abb;outline-offset:3px}
+header label{font-size:14px;margin-right:8px}
+h1{font:normal clamp(2.2rem,4.7vw,4.6rem)/1.08 Georgia,serif;letter-spacing:-.048em;margin:36px 0 12px}
+section>p{margin:0;color:#485956;max-width:68ch}
+nav{margin:27px 0 17px}
+nav>div{display:flex;background:#e7e9e2;border-radius:8px;padding:3px;gap:2px}
+nav button{border:none;font-weight:600}
+button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #132d3421;color:#185b4b}
+button:hover{box-shadow:inset 0 0 0 1px currentColor}
+.views{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.single .views{grid-template-columns:minmax(0,780px)}
+.preview,.baseline{border-radius:16px;min-width:0;padding:clamp(18px,2.2vw,32px)}
+.preview{background:var(--ink);color:#fff}
+.baseline{background:white;border:1px solid var(--rule)}
+h2{font-size:1.14rem;letter-spacing:-.02em;line-height:1.25;margin:0 0 9px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem}
+caption{text-align:left;margin:0 0 21px;color:#51635f}
+th,td{padding:14px 4px;border-bottom:1px solid #dfe3de}
+thead th{color:#526762;font-size:.8rem;font-weight:550}
+tbody th{font-weight:620}
+th:first-child{padding-left:0}
+td:nth-child(3){text-align:center}
+th:last-child,td:last-child{text-align:right;padding-right:0}
+td span{font-weight:620}
+.short{color:#a13c16}.enough{color:#0d6952}.unknown{color:#5e6270}
+td ul{padding:0;list-style:none;margin:0}
+td ul:empty:before{content:'None'}
+td li{display:inline}td li+li:before{content:', '}
+.preview .row{border-bottom:1px solid #496064;padding-bottom:16px}
+.preview h2{margin:0}
+.tag{font-size:.78rem;color:#d5e5e2;letter-spacing:.02em}
+output{display:block;margin:16px 0 20px}
+output strong{display:block;font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.28;letter-spacing:-.045em;color:var(--mint)}
+output .short{color:var(--coral)}output .unknown{color:#dbe4f4}
+output span{display:block;font-size:15px;color:#ecf5ef;margin-top:6px}
+fieldset{border:0;min-width:0;margin:0;padding:0}
+legend{font-size:.86rem;margin-bottom:10px;color:#d6e7e2;padding:0}
+.times{display:flex;gap:6px;flex-wrap:wrap}
+.times label{position:relative;flex:1 1 52px}
+input{position:absolute;opacity:0}
+.times span{display:grid;place-items:center;border:1px solid #759086;min-height:44px;border-radius:6px;font-size:.9rem}
+input:checked+span{background:var(--mint);color:var(--ink);font-weight:700;border-color:var(--mint)}
+input:focus-visible+span{outline:3px solid white;outline-offset:3px}
+.times label:hover span{border-color:#fff}
+.grid{margin-top:22px;display:grid;grid-template-columns:minmax(60px,auto) repeat(var(--n),minmax(36px,1fr));gap:5px;overflow:auto;padding:2px}
+.grid div{min-height:22px;display:grid;align-items:center;font-size:.81rem}
+.grid .time{font-size:.75rem;text-align:center;color:#c7ddd8}
+.grid .on{background:#5e9e8e}
+.grid .off{background:#2a464a}
+.grid .out{background:repeating-linear-gradient(120deg,#754534 0 4px,var(--coral) 4px 6px)}
+.grid .active{outline:1px solid white;outline-offset:1px}
+.grid .active.on{background:var(--mint)}
+.key{display:flex;gap:14px;color:#dfefed;font-size:.77rem;margin-top:15px;flex-wrap:wrap}
+.key span:before{content:'';display:inline-block;height:9px;width:9px;margin-right:5px;background:#5e9e8e}
+.key span:nth-child(2):before{background:repeating-linear-gradient(120deg,#754534 0 3px,var(--coral) 3px 5px)}
+.key span:last-child:before{background:#2a464a;outline:1px solid #72918d}
+footer{margin-top:24px;color:#53645e;font-size:.85rem;border-top:1px solid var(--rule);padding-top:18px}
+@media(max-width:960px){.views{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){
+ body{padding:0 4% 22px}header{gap:9px}.brand{font-size:.9rem}header label{display:none}
+ h1{margin-top:24px}nav{gap:5px}nav button{padding:5px 8px;font-size:.8rem}
+ .preview,.baseline{padding:16px}.times label{flex-basis:27%}
+ .grid{grid-template-columns:46px repeat(var(--n),minmax(30px,1fr));gap:4px}
+ .grid .time{font-size:.66rem}table{font-size:.81rem}
+ th,td{padding:12px 2px}thead th{font-size:.75rem}
+}
+</style>
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+<rect width="14" height="14" rx="4"/><rect x="18" width="14" height="14" rx="7"/>
+<rect y="18" width="14" height="14" rx="4"/><rect x="18" y="18" width="14" height="14" rx="4"/></svg>Coverage study</div>
+<div hidden id="cases"><label for="case">Scenario</label><select id="case" aria-label="Scenario">$choices</select></div></header>
+<main>
+<nav aria-label="Display" hidden>
+<div><button type="button" data-mode="both">Both</button><button type="button" data-mode="table">Table only</button><button type="button" data-mode="preview">Preview only</button></div>
+<button type="button" id="reset">Reset</button></nav>
+$sections
+</main>
+<template>
+<div class="preview">
+<div class="row"><h2>Try a start time</h2><span class="tag"></span></div>
+<output aria-live="polite" aria-atomic="true"></output>
+<fieldset><legend>Start time</legend><div class="times"></div></fieldset>
+<div class="grid" aria-hidden="true"></div>
+<div class="key" aria-hidden="true"><span>Scheduled</span><span>On break</span><span>Off shift</span></div>
+</div>
+</template>
+<footer>Based on scheduled coverage. Actual attendance is unknown. <span>Practice only · No changes are saved</span></footer>
+<script>
+const picker=document.querySelector('#case'), nav=document.querySelector('nav');
+const sections=[...document.querySelectorAll('main section')];
+const modes=nav.querySelectorAll('[data-mode]');
+let mode='both';
+function make(tag,content,cls=''){
+  const node=document.createElement(tag);
+  node.textContent=content;
+  node.className=cls;
+  return node;
+}
+// The printed table is the source of every count and outcome in the interactive view.
+function attachPreview(section,index){
+  const off=section.dataset.remove;
+  const rows=[...section.querySelectorAll('tbody tr')].map(row=>({
+    time:row.cells[0].textContent, start:row.hasAttribute('data-start'),
+    people:[...row.querySelectorAll('li')].map(li=>li.textContent),
+    count:row.cells[2].textContent, result:row.cells[3].firstElementChild
+  }));
+  const roster=[off,...new Set(rows.flatMap(row=>row.people))];
+  const preview=document.querySelector('template').content.firstElementChild.cloneNode(true);
+  section.querySelector('.views').prepend(preview);
+  const output=preview.querySelector('output'), grid=preview.querySelector('.grid');
+  grid.style.setProperty('--n',rows.length);
+  function show(slot){
+    const row=rows[slot];
+    preview.querySelector('.tag').textContent=off+' off at '+row.time;
+    const remaining=row.people.join(', ')||'Nobody';
+    const need=row.count.split(' / ')[1];
+    const sentence=need==='?'?'Minimum unknown':row.people.length+' of '+need+' required';
+    output.replaceChildren(make('strong',row.result.textContent,row.result.className),
+      make('span',row.time+' · '+remaining+' remaining. '+sentence+'.'));
+    grid.replaceChildren(make('div',''));
+    rows.forEach(r=>grid.append(make('div',r.time,'time')));
+    for(const person of roster){
+      grid.append(make('div',person));
+      rows.forEach((r,i)=>{
+        const state=person===off ? (i===slot?'out':'on') : (r.people.includes(person)?'on':'off');
+        grid.append(make('div','',state+(i===slot?' active':'')));
+      });
+    }
+  }
+  rows.forEach((row,i)=>{
+    const label=make('label',''),radio=document.createElement('input');
+    radio.type='radio'; radio.name='slot'+index; radio.checked=row.start;
+    radio.addEventListener('change',()=>show(i));
+    label.append(radio,make('span',row.time));
+    preview.querySelector('.times').append(label);
+  });
+  section.resetTrial=()=>{
+    const start=rows.findIndex(row=>row.start);
+    preview.querySelectorAll('input')[start].checked=true;
+    show(start);
+  };
+  section.resetTrial();
+}
+function refresh(){
+  sections.forEach((section,i)=>{
+    section.hidden=i!==picker.selectedIndex;
+    section.classList.toggle('single',mode!=='both');
+    section.querySelector('.baseline').hidden=mode==='preview';
+    section.querySelector('.preview').hidden=mode==='table';
+  });
+  modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+  const active=sections[picker.selectedIndex];
+  if(nav.parentElement!==active) active.querySelector('.views').before(nav);
+}
+sections.forEach(attachPreview);
+modes.forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;refresh();b.focus()}));
+picker.addEventListener('change',refresh);
+document.querySelector('#reset').addEventListener('click',()=>sections[picker.selectedIndex].resetTrial());
+refresh();
+nav.hidden=false;
+document.querySelector('#cases').hidden=sections.length===1;
+</script></html>

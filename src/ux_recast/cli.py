@@ -7,7 +7,7 @@ Verbs mirror the Lugos scripts so a shim can forward argv unchanged:
     ux-recast review   --project P --session S --run R --evidence E.json [--mode review|walkthrough] [--detect-target FILE_OR_URL] [--config NAME=ID]
     ux-recast findings --project P --session S --run R --file findings.json
     ux-recast rubric   --version | --print <rubric.md|autowork-reviewer.md|walkthrough.md>
-    ux-recast validate <task|state|packet|receipt|findings|comparison|documentation> FILE
+    ux-recast validate <task|state|packet|receipt|findings|comparison|documentation|check> FILE
     ux-recast compare  COMPARISON.json [--moments MOMENTS.json] --out REPORT.html
     ux-recast document prepare --project P --request R.json [--measurement M.json]
     ux-recast document prompt  --project P --id ID
@@ -20,6 +20,12 @@ Verbs mirror the Lugos scripts so a shim can forward argv unchanged:
     ux-recast lessons  support --project P --lesson ID --from Q --outcome OUTCOME_ID
     ux-recast lessons  promote --project P --lesson ID [--shared-dir D] [--user-instruction TEXT]
     ux-recast lessons  status  --project P --lesson ID --to STATUS [--reason R] [--superseded-by ID]
+    ux-recast lessons  match   --roles R1,R2,... [--catalog DIR] [--no-local]
+    ux-recast lessons  trial   --project P --outcome ID --check FILE
+    ux-recast lessons  qualify --project P --outcome ID --from Q --support ID2 [--install-local] [--catalog DIR]
+    ux-recast skills   sync    [--scope project|user] [--project P] [--dry-run] [--update]
+    ux-recast skills   tool    <coverage|reference> [-- ARGS...]
+    ux-recast doctor   [--scope project|user] [--project P] [--strict] [--json]
 
 ``document`` is the documentation request kind (D-07): style guides and component sheets,
 prepared as a packet for a provider and validated before anything is written. It is separate
@@ -96,7 +102,7 @@ def _rubric(argv):
 def _validate(argv):
     from ux_recast.contracts import ContractError, validate
     p = argparse.ArgumentParser(prog="ux-recast validate")
-    p.add_argument("kind", choices=["task", "state", "packet", "receipt", "findings", "comparison", "documentation"])
+    p.add_argument("kind", choices=["task", "state", "packet", "receipt", "findings", "comparison", "documentation", "check"])
     p.add_argument("file", type=Path)
     a = p.parse_args(argv)
     try:
@@ -109,7 +115,7 @@ def _validate(argv):
 
 
 def _lessons(argv):
-    from ux_recast.records import lessons
+    from ux_recast.records import checks, lessons
     p = argparse.ArgumentParser(prog="ux-recast lessons")
     verbs = p.add_subparsers(dest="verb", required=True)
     new = verbs.add_parser("new")
@@ -132,6 +138,21 @@ def _lessons(argv):
     status.add_argument("--to", required=True, choices=lessons.STATUSES)
     status.add_argument("--reason")
     status.add_argument("--superseded-by")
+    m = verbs.add_parser("match")
+    m.add_argument("--roles", required=True, help="comma-separated journey roles, e.g. list,item,detail,return")
+    m.add_argument("--catalog", type=Path, default=None, help="optional local checks catalog directory")
+    m.add_argument("--no-local", action="store_true", help="read built-in wheel checks only")
+    tr = verbs.add_parser("trial")
+    tr.add_argument("--project", type=Path, required=True)
+    tr.add_argument("--outcome", required=True)
+    tr.add_argument("--check", type=Path, required=True)
+    ql = verbs.add_parser("qualify")
+    ql.add_argument("--project", type=Path, required=True)
+    ql.add_argument("--outcome", required=True)
+    ql.add_argument("--from", dest="supporter", type=Path, required=True)
+    ql.add_argument("--support", required=True)
+    ql.add_argument("--install-local", action="store_true", help="also write qualified bytes to the local user catalog")
+    ql.add_argument("--catalog", type=Path, default=None, help="override local user catalog directory")
     a = p.parse_args(argv)
     if a.verb == "status":
         return _emit(lambda: lessons.set_status(a.project, a.lesson, a.to, reason=a.reason, superseded_by=a.superseded_by))
@@ -139,6 +160,15 @@ def _lessons(argv):
         return _emit(lambda: {"lesson": lessons.create(a.project, a.title, a.body_file.read_text(encoding="utf-8"))})
     if a.verb == "support":
         return _emit(lambda: {"supported_by": lessons.add_support(a.project, a.lesson, a.supporter, a.outcome)})
+    if a.verb == "match":
+        return _emit(lambda: checks.match(a.roles.split(","), local_catalog=a.catalog, include_local=not a.no_local))
+    if a.verb == "trial":
+        return _emit(lambda: checks.trial(a.project, a.outcome, a.check))
+    if a.verb == "qualify":
+        return _emit(lambda: checks.qualify(
+            a.project, a.outcome, a.supporter, a.support,
+            install_local=a.install_local, local_catalog=a.catalog,
+        ))
     return _emit(lambda: lessons.promote(a.project, a.lesson, a.shared_dir, instruction=a.user_instruction))
 
 
@@ -275,8 +305,54 @@ def _compare(argv):
     return 0
 
 
+def _skills(argv):
+    from ux_recast import skills
+    if argv and argv[0] == "tool":
+        if len(argv) < 2 or argv[1] in {"-h", "--help"}:
+            sys.stderr.write("usage: ux-recast skills tool <coverage|reference> [-- ARGS...]\n")
+            return 0 if len(argv) >= 2 else 2
+        try:
+            return skills.run_tool(argv[1], argv[2:])
+        except (ValueError, OSError) as error:
+            print(json.dumps({"invoke": False, "error": str(error)}))
+            return 2
+    p = argparse.ArgumentParser(prog="ux-recast skills")
+    verbs = p.add_subparsers(dest="verb", required=True)
+    sync_p = verbs.add_parser("sync")
+    sync_p.add_argument("--scope", choices=["project", "user"], default="project")
+    sync_p.add_argument("--project", type=Path, default=None)
+    sync_p.add_argument("--dry-run", action="store_true")
+    sync_p.add_argument("--update", action="store_true")
+    a = p.parse_args(argv)
+    try:
+        out = skills.sync_skills(scope=a.scope, project=a.project, dry_run=a.dry_run, update=a.update)
+    except (ValueError, OSError) as error:
+        print(json.dumps({"invoke": False, "error": str(error)}))
+        return 2
+    print(json.dumps(out, indent=2, ensure_ascii=True))
+    return out["exit_code"]
+
+
+def _doctor(argv):
+    from ux_recast import skills
+    p = argparse.ArgumentParser(prog="ux-recast doctor")
+    p.add_argument("--scope", choices=["project", "user"], default="project")
+    p.add_argument("--project", type=Path, default=None)
+    p.add_argument("--strict", action="store_true")
+    p.add_argument("--json", action="store_true", dest="as_json")
+    a = p.parse_args(argv)
+    try:
+        out = skills.doctor(scope=a.scope, project=a.project, strict=a.strict)
+    except (ValueError, OSError) as error:
+        print(json.dumps({"invoke": False, "error": str(error)}))
+        return 2
+    print(json.dumps(out, indent=2, ensure_ascii=True))
+    return out["exit_code"]
+
+
 COMMANDS = {"control": _control, "packet": _packet, "review": _review, "findings": _findings, "compare": _compare,
-            "rubric": _rubric, "validate": _validate, "lessons": _lessons, "document": _document}
+            "rubric": _rubric, "validate": _validate, "lessons": _lessons, "document": _document,
+            "skills": _skills, "doctor": _doctor}
 
 
 def main(argv=None):

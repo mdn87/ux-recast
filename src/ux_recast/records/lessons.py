@@ -65,6 +65,32 @@ def identity(project):
     return f"{remote}#{sorted(roots.split())[0]}"
 
 
+def verified_identity(project):
+    """Strict git identity for cross-project qualification: refuses shallow clones and captures all root commits."""
+    shallow = _git(project, "rev-parse", "--is-shallow-repository")
+    if shallow is None:
+        raise ValueError(f"{project}: not a git repository")
+    if shallow.strip().lower() == "true":
+        raise ValueError(f"{project}: shallow git repository cannot establish independent history")
+    roots = _git(project, "rev-list", "--max-parents=0", "HEAD")
+    if not roots:
+        raise ValueError(f"{project}: repository has no commits")
+    remote = normalize_remote(_git(project, "config", "--get", "remote.origin.url"))
+    if not remote:
+        raise ValueError(f"{project}: repository requires a configured origin remote for qualification")
+    root_list = sorted(set(roots.split()))
+    return {"origin": remote, "roots": root_list, "identity": f"{remote}#{root_list[0]}"}
+
+
+def projects_independent(id_a, id_b):
+    """True only when two verified identities have distinct origins AND share zero root commits."""
+    if not id_a.get("origin") or not id_b.get("origin"):
+        return False
+    if id_a["origin"] == id_b["origin"]:
+        return False
+    return set(id_a.get("roots") or ()).isdisjoint(id_b.get("roots") or ())
+
+
 def _now():
     return datetime.now(timezone.utc).isoformat()
 

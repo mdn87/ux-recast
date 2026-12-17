@@ -94,3 +94,49 @@ def record(project, session, run_id, record, cited=()):
             raise ValueError(f"{key}: assigned from the archived run")
     links = archive(project, session, run_id, cited)
     return decisions.append(project, {**record, "run": run_id, "evidence": links})
+
+
+def archive_check(project, check_run_id, cited=()):
+    """Write-once packetless archive for standalone check trials under ``.ux-recast/evidence/checks/<id>/``."""
+    if not RUN_ID.match(check_run_id):
+        raise ValueError(f"check_run_id: not a run id: {check_run_id!r}")
+    root = Path(project).resolve()
+    archive_root = root / ".ux-recast" / "evidence"
+    files = {}
+    for name in cited:
+        path = (root / name).resolve()
+        if not path.is_relative_to(root) or not path.is_file() or path.is_relative_to(archive_root):
+            raise ValueError(f"cited {name}: not a file inside the project and outside the archive")
+        origin = path.relative_to(root).as_posix()
+        files["cited/" + origin] = (path, origin)
+    if not files:
+        raise ValueError("cited: standalone check archive requires at least one cited file")
+    target = archive_root / "checks" / check_run_id
+    entries = {relative: {"sha256": _sha(source), "origin": origin}
+               for relative, (source, origin) in files.items()}
+    manifest_path = target / "manifest.json"
+    known = json.loads(manifest_path.read_text(encoding="utf-8"))["files"] if manifest_path.exists() else {}
+    for relative, entry in entries.items():
+        on_disk = target / relative
+        if (relative in known and known[relative] != entry) or (on_disk.exists() and _sha(on_disk) != entry["sha256"]):
+            raise ValueError(f"{relative}: already archived with different content; the archive is write-once")
+    for relative, (source, _) in files.items():
+        on_disk = target / relative
+        if not on_disk.exists():
+            on_disk.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, on_disk)
+    manifest = {"schema": "ux-recast/check-archive@1", "run": check_run_id, "files": {**known, **entries}}
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_bytes((json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    prefix = target.relative_to(root).as_posix()
+    return [f"{prefix}/manifest.json"] + [f"{prefix}/{relative}" for relative in sorted(files)]
+
+
+def record_check(project, check_run_id, record, cited=()):
+    """Archive standalone check evidence without requiring a ``.ux-review/`` packet, then append Outcome."""
+    decisions._check(record)
+    for key in ("run", "evidence"):
+        if key in record:
+            raise ValueError(f"{key}: assigned from the archived run")
+    links = archive_check(project, check_run_id, cited)
+    return decisions.append(project, {**record, "run": check_run_id, "evidence": links})

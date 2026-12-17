@@ -12,12 +12,10 @@ When people have to remember two states or mentally reconstruct a change, use [E
 
 Try the [three worked experiments](docs/evidence/interaction-experiments.md) to build an offline comparison from archived screenshots, compare a scheduling preview with a table or search design guidance by task failure.
 
-## Proposed next steps
+## Portable skills and cross-project checks
 
-The [current evidence](docs/evidence/portable-workflow-baseline.md) informs two designs under review.
-
-- [Cross-project checks](docs/plans/cross-project-checks.md) would test whether a behavior matters in another product while keeping design choices and evidence local.
-- [Skill installation](docs/plans/skills-sync.md) would let Codex, Claude Code and Antigravity use the same packaged release without a source checkout. The proposed `skills sync` and `doctor` commands are not available yet.
+- **Install both skills without a checkout:** Run `ux-recast skills sync --scope user` (or `--scope project` at a Git repo root) to copy self-contained `improve-ux` and `explore-interactions` skills into Codex, Antigravity and Claude Code, `ux-recast doctor --json` to verify files and check for shadowing, and `ux-recast skills tool <coverage|reference> -- ...` to run the bundled helpers from any working directory. See [skills-sync.md](docs/plans/skills-sync.md).
+- **Cross-project behavioral checks:** Validate closed `check@1` definitions with `ux-recast validate check FILE`, match active checks by role with `ux-recast lessons match --roles list,item,detail,return`, and run two-project trial/qualification with `ux-recast lessons trial` and `ux-recast lessons qualify` (backed by `ux_recast.evidence.focus_probe` and `evidence_archive.record_check`). See [cross-project-checks.md](docs/plans/cross-project-checks.md) and the [Dias Phase A focus spike](docs/evidence/dias-phase-a-focus-spike-2026-12-17.md).
 
 ## Start here
 
