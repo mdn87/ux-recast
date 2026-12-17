@@ -4,6 +4,12 @@ Design review, refinement, and reusable design knowledge for coding agents.
 
 This is the repository seed for the concept-to-plan handoff. The working name selected in the conversation is `ux-recast`.
 
+## Explore an interaction
+
+When people have to remember two states or mentally reconstruct a change, use [Explore Interactions](skills/explore-interactions/SKILL.md) on one task. It works by itself or during stage 2 of an `improve-ux` redesign. Give the agent the skill path or put the complete `skills/explore-interactions` folder in a project's skill directory. No external service is required.
+
+> Use $explore-interactions to help a dispatcher spot the first missed connection after a delay. Compare against a clear timetable. Show how we could tell whether a new control helps.
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md).

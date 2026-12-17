@@ -1,6 +1,11 @@
 ---
 name: improve-ux
-description: Redesign, improve, review or critique the UX/UI of a project by organizing a task around the person's goal: brief, current and proposed flows, a complete visual design, a fresh-context cognitive walkthrough, verification and a before-and-after comparison, using ux-recast. Use when asked to improve the UX or UI of a project, redesign an interface, make a tool less awkward or more usable, review or critique a user interface, or suggest design improvements.
+description: >-
+  Redesign, improve, review or critique the UX/UI of a project around a person's goal.
+  Use UX Recast for a brief, current and proposed flows, visual design, a fresh-context
+  cognitive walkthrough, verification and a before-and-after comparison. Use when
+  asked to improve a project's UX or UI, redesign an interface, make a tool less
+  awkward or more usable, critique a user interface or suggest design improvements.
 ---
 
 # Improve the UX/UI of a project
@@ -22,7 +27,7 @@ Unsure, ask in one line. Artifacts go in the project under `ux/<task>/`; control
 0. **Tooling.** `ux-recast rubric --version` (or `python -m ux_recast.cli rubric --version`); if missing, `pip install -e <ux-recast checkout>`. Read the project's `PRODUCT.md` and `DESIGN.md` if present. Install nothing without a go-ahead; no plugin, hook, MCP server or external design tool is needed.
 1. **Brief.** From code, screens, docs and complaints: who does this and how often, what brings them, the result, what they already know, what the application can infer or remember, mandatory rules with sources, anti-goals, recovered capabilities. Derive the interface from the work, not from storage or processing. Mark `[assumed]`; ask only what would change the design. Write `task.json` with observable acceptance.
 2. **Flows.** Document the current flow as a step table. For Assess, continue to stage 4.
-   For Redesign only, optionally use the interaction discovery questions in `templates/flows.md` before drafting the proposed flow. You may explore multiple concepts and recommend at most one design hypothesis per flow. Include the proposed step table, reasons for kept steps and structural changes, alternatives where open, the expert path, states and recovery.
+   For Redesign only, optionally use the interaction discovery questions in `templates/flows.md` before drafting the proposed flow. When someone must mentally reconstruct or compare a change, [Explore Interactions](../explore-interactions/SKILL.md) gives worked examples and a way to test whether the idea helps within this step. You may explore multiple concepts and recommend at most one design hypothesis per flow. Include the proposed step table, reasons for kept steps and structural changes, alternatives where open, the expert path, states and recovery.
    For the plan-stage walkthrough (`checkpoint --stage plan`, `review --mode walkthrough`, `packet prompt --out`), limit `plan` to user-visible steps, controls and consequences. A **fresh subagent context** gets only the hand-off text and images. Exclude code, brief, hypotheses and rationale. Record findings and revise the flow. Commit stages 1 and 2 and wait for a person to accept the direction. No cosmetic work before this exists.
 3. **Visual design.** Build the proposed flow as a working revision or prototype with realistic content and states: primary action and reading order, grouping and density, navigation to content to actions, type, spacing, colour, components, empty/loading/error/complete, long content. Not accepted: old layout with a new palette; generic card dashboard. Stay inside `DESIGN.md` or seed one (`basis: proposed`).
 4. **Evaluate.** Capture the real task at 375 px and the target width, every state, on the same synthetic seed as the before side. Run the functional verification and land its fixes, then take the implementation-stage checkpoint in walkthrough mode; fresh context again; record; `packet consume` must say `current`; address findings in the one repair batch (`phase repair`, re-checkpoint `--origin repair`, `phase verify`); rerun the verification. If a fix lands after the checkpoint, finish that run `remaining` and walk the repaired page in a new run. `finish --result verified|remaining`. The walkthrough is an automated inspection, not a user test; say so.
