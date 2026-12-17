@@ -12,6 +12,13 @@ When people have to remember two states or mentally reconstruct a change, use [E
 
 Try the [three worked experiments](docs/evidence/interaction-experiments.md) to build an offline comparison from archived screenshots, compare a scheduling preview with a table or search design guidance by task failure.
 
+## Proposed next steps
+
+The [current evidence](docs/evidence/portable-workflow-baseline.md) informs two designs under review.
+
+- [Cross-project checks](docs/plans/cross-project-checks.md) would test whether a behavior matters in another product while keeping design choices and evidence local.
+- [Skill installation](docs/plans/skills-sync.md) would let Codex, Claude Code and Antigravity use the same packaged release without a source checkout. The proposed `skills sync` and `doctor` commands are not available yet.
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md).
