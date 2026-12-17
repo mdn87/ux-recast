@@ -63,6 +63,8 @@ Write `ux/<task>/flows.md` from `templates/flows.md`. Document the current steps
 
 For **Redesign only**, you may use the template's interaction discovery questions before drafting the proposed flow. Explore multiple concepts as needed within this pass, without another model call or checkpoint. Record at most one design hypothesis per flow in **Alternatives considered**. Keep it separate from findings, severity and repair budgets. It grants no authority to build. Keep the task and acceptance criteria frozen.
 
+For a difficult comparison or transformation, use [Explore Interactions](../skills/explore-interactions/SKILL.md) to compare different explanations with a strong static baseline. Its [design references](../skills/explore-interactions/references/tools.md) are optional. A prototype belongs in stage 3 once the direction is accepted.
+
 Draft the proposed flow with structural changes, a reason for every kept step, a brief comparison of alternatives where the structure is open, the expert path, states and recovery. No cosmetic work is accepted before this exists.
 
 Have a fresh evaluator walk the proposed flow before building. Put only user-visible steps, controls and consequences in `ux/<task>/evidence-plan.json` as `plan`, with current screenshots as `screenshots` if useful. Exclude hypotheses, alternatives, rationale, predicted insights and transfer tasks. Run the plan-stage checkpoint:

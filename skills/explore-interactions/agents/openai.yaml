@@ -1,0 +1,4 @@
+interface:
+  display_name: "Explore Interactions"
+  short_description: "Find a useful interaction for a difficult task"
+  default_prompt: "Use $explore-interactions to find what people must work out in their heads and compare an interactive idea with the simplest clear alternative."
