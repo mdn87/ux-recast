@@ -45,6 +45,48 @@ def test_guidelines_rank_the_requested_issue_and_allow_no_match(tmp_path):
     assert invoke(tmp_path, "guidance", "absent", data=csv)["matches"] == []
 
 
+def test_description_is_searchable_and_stopwords_have_no_weight(tmp_path):
+    csv = b"Category,Issue,Do,Don't,Platform,Severity,Description\nForm,Retry,Keep,Clear,Web,High,Restore draft after timeout\n"
+    assert invoke(tmp_path, "guidance", "restore draft", data=csv)["matches"][0]["Issue"] == "Retry"
+    assert invoke(tmp_path, "guidance", "the and an", data=csv)["matches"] == []
+
+
+def library_search(folder, *options):
+    proc = subprocess.run([sys.executable, "-I", str(SCRIPT), "guidance", *options, "--library", str(folder)],
+                          capture_output=True, text=True, timeout=10)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_library_search_keeps_distinct_conditions_and_ignores_code(tmp_path):
+    (tmp_path / "charts.csv").write_text(
+        "Data Type,Keywords,Best Chart Type,When to Use,When NOT to Use\n"
+        "Threshold,breach,Marker,Fixed limit,No benchmark\n"
+        "Ranking,order,Sorted bars,Several categories,Tracking time\n", encoding="utf-8")
+    (tmp_path / "stacks").mkdir()
+    (tmp_path / "stacks" / "app.csv").write_text(
+        "Guideline,Description,Code Good\nCaller,Focus restore,breach ranking example\n", encoding="utf-8")
+    result = library_search(tmp_path, "how to show a threshold breach and a ranking")
+    assert result["datasets"] == 2
+    assert [row["Data Type"] for row in result["matches"]] == ["Threshold", "Ranking"]
+    assert result["matches"][0]["When NOT to Use"] == "No benchmark"
+    assert result["matches"][1]["dataset"] == "charts"
+    assert library_search(tmp_path, "restore focus", "--domain", "charts")["matches"] == []
+
+
+def test_finding_search_uses_observation_and_keeps_private_text_local(tmp_path):
+    (tmp_path / "ux-guidelines.csv").write_text(
+        "Issue,Description,Do,Don't\nContext,Scroll position,Restore,Reset\nLabels,Placeholder,Label,Hide\n",
+        encoding="utf-8")
+    (tmp_path / "report.json").write_text(json.dumps({"findings": [
+        {"id": "F1", "observed": "scroll position lost for sample123", "proposed_correction": "Labels"},
+        {"id": "F2", "observed": "Labels"},
+    ]}), encoding="utf-8")
+    result = library_search(tmp_path, "F1", "--finding", str(tmp_path / "report.json"))
+    assert [item["Issue"] for item in result["matches"]] == ["Context"]
+    assert "sample123" not in json.dumps(result)
+
+
 def test_penpot_resolves_links_by_id_even_when_shapes_come_later(tmp_path):
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as z:

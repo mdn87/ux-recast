@@ -113,6 +113,8 @@ The walkthrough is an inspection by an automated evaluator, not a test with peop
 
 ## 5. The comparison record
 
+For a self-contained review, run `ux-recast compare comparison.json --out comparison.html` on the saved record. Add `--moments moments.json` to align captures by a shared user goal even when the screens or step counts differ. See the [worked comparison](evidence/interaction-experiments.md). Rendering leaves the decision and evidence unchanged.
+
 Write `ux/<task>/comparison.json` (`templates/comparison.example.json`; `ux-recast validate comparison`): the same content and conditions on both sides, references to the two flows, the structural changes with reasons, each improvement with its before and after evidence labelled `observed` or `judgement`, what became of every walkthrough finding, the checks and failure paths run, the assumptions that remain, and `decision: pending`. A person sets the decision, with `decided_by` and `decided_at`. No score; fewer clicks is not the objective.
 
 Deliver: the brief, the flows, the working revision or prototype, comparable before and after views, the comparison record, and the walkthrough findings. State what was observed and what is design judgement.

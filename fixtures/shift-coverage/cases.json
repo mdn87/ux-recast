@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Lunch service",
+    "question": "When can Mina take a break?",
+    "context": "Mina needs 30 minutes off the floor. Compare the scheduled team with the minimum needed in each half hour.",
+    "remove": "Mina",
+    "start": "11:30",
+    "slots": [
+      {"label": "10:00", "available": ["Alex", "Mina"], "need": 2},
+      {"label": "10:30", "available": ["Alex", "Mina"], "need": 1},
+      {"label": "11:00", "available": ["Alex", "Mina", "Cleo"], "need": 2},
+      {"label": "11:30", "available": ["Alex", "Mina", "Cleo"], "need": 3},
+      {"label": "12:00", "available": ["Mina", "Dev"], "need": 2},
+      {"label": "12:30", "available": ["Mina", "Dev"], "need": 1}
+    ]
+  },
+  {
+    "name": "Morning prep",
+    "question": "Which break works for Eli?",
+    "context": "Eli needs a 30-minute break. Two people must remain for prep. The requirement for cleanup has yet to be confirmed.",
+    "remove": "Eli",
+    "start": "10:00",
+    "slots": [
+      {"label": "9:30", "available": ["Eli", "Fern", "Gus"], "need": 2},
+      {"label": "10:00", "available": ["Eli", "Fern"], "need": 2},
+      {"label": "10:30", "available": ["Eli", "Fern"], "need": null}
+    ]
+  }
+]

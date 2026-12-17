@@ -1,0 +1,30 @@
+[
+  {
+    "label": "Submit an incomplete email address",
+    "before": {
+      "image": "fixture-cycle-002/screenshots/test_invalid_email_preserves_work_and_can_complete-rejected.png",
+      "note": "The error message does not name a field. All three entries disappear.",
+      "focus": "Send request"
+    },
+    "after": {
+      "image": "fixture-cycle-002/ux-recast/evidence/9da027be4b4b/cited/evidence/after/test_invalid_email_preserves_work_and_can_complete-rejected.png",
+      "note": "The form identifies the email error and keeps the name and request."
+    }
+  },
+  {
+    "label": "Re-enter the name and request",
+    "before": {
+      "note": "The visitor would need to restore the two valid entries. The test stopped at the failed preservation check."
+    },
+    "after": {
+      "absent": "The two entries are still present. Only the email needs correction."
+    }
+  },
+  {
+    "label": "Finish after correcting only the email",
+    "after": {
+      "image": "fixture-cycle-002/ux-recast/evidence/9da027be4b4b/cited/evidence/after/test_invalid_email_preserves_work_and_can_complete-completed.png",
+      "note": "The confirmation appears after correcting the email and sending again."
+    }
+  }
+]

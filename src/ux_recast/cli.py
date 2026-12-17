@@ -8,6 +8,7 @@ Verbs mirror the Lugos scripts so a shim can forward argv unchanged:
     ux-recast findings --project P --session S --run R --file findings.json
     ux-recast rubric   --version | --print <rubric.md|autowork-reviewer.md|walkthrough.md>
     ux-recast validate <task|state|packet|receipt|findings|comparison|documentation> FILE
+    ux-recast compare  COMPARISON.json [--moments MOMENTS.json] --out REPORT.html
     ux-recast document prepare --project P --request R.json [--measurement M.json]
     ux-recast document prompt  --project P --id ID
     ux-recast document render  --spec S.json --out S.html
@@ -256,7 +257,25 @@ def _emit(call):
         return 2
 
 
-COMMANDS = {"control": _control, "packet": _packet, "review": _review, "findings": _findings,
+def _compare(argv):
+    from ux_recast.contracts import ContractError
+    from ux_recast.records.viewer import render
+    p = argparse.ArgumentParser(prog="ux-recast compare")
+    p.add_argument("comparison", type=Path)
+    p.add_argument("--moments", type=Path, help="paired observations and local screenshots")
+    p.add_argument("--out", type=Path, required=True, help="new, self-contained HTML file")
+    a = p.parse_args(argv)
+    try:
+        page = render(a.comparison, a.moments)
+        with a.out.open("x", encoding="utf-8") as stream:
+            stream.write(page)
+    except (ContractError, OSError, ValueError) as error:
+        print(f"Cannot create comparison: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
+COMMANDS = {"control": _control, "packet": _packet, "review": _review, "findings": _findings, "compare": _compare,
             "rubric": _rubric, "validate": _validate, "lessons": _lessons, "document": _document}
 
 

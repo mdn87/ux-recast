@@ -10,6 +10,8 @@ When people have to remember two states or mentally reconstruct a change, use [E
 
 > Use $explore-interactions to help a dispatcher spot the first missed connection after a delay. Compare against a clear timetable. Show how we could tell whether a new control helps.
 
+Try the [three worked experiments](docs/evidence/interaction-experiments.md) to build an offline comparison from archived screenshots, compare a scheduling preview with a table or search design guidance by task failure.
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md).
