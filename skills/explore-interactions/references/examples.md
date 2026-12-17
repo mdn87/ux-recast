@@ -17,3 +17,26 @@ Only align records with reliable identity. Mark a gap as unknown and expose the 
 ## Leave a short task alone
 
 A customer wants an order number for a call. Show the complete selectable value beside a copy button with accessible confirmation and a manual fallback. A timeline of the order adds no useful evidence for this task. End the exploration here.
+
+## Try a coverage decision
+
+Use the [coverage sketch](../scripts/coverage_sketch.py) with [its HTML template](../assets/coverage.html) when comparing independent choices that remove one resource for a slot. From the skill directory run `python scripts/coverage_sketch.py cases.json --out study.html`. Use a new output path. The result opens offline.
+
+```json
+[
+  {
+    "name": "Workshop",
+    "question": "When can we stop line B?",
+    "context": "Each line handles one equivalent unit of work.",
+    "remove": "B",
+    "slots": [
+      {"label": "10:00", "available": ["A", "B"], "need": 2},
+      {"label": "10:30", "available": ["A", "B", "C"], "need": 2}
+    ]
+  }
+]
+```
+
+Use sanitized data. Keep names unique within a slot and include the resource being removed. Use `null` for an unknown requirement. Add a different case to the array for transfer and an optional `start` matching one slot label. The example assumes interchangeable resources and a single absence. Do not infer skills, attendance or multi-slot constraints.
+
+Show the table and preview separately before comparing them together. Alternate which version comes first. On a new case ask which slot works and why, without suggesting a control. Keep the table if it supports equally accurate decisions with as little effort. On other tasks, reuse the idea of computing the answer once for both views and change the representation to match the subject.

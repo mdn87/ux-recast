@@ -9,14 +9,16 @@ Start with one person, one decision and a real example from the project. A clear
 
 ## Find the work
 
-Walk the current path. Record what the person sees, what they must remember or infer between views, and where a wrong inference matters. Separate user feedback from your interpretation. Check the available data, units, missing cases and rights to use assets. Keep internal notes and invented metrics out of the public interface.
+Walk the current path. A failure, avoidable mental work or a creative opportunity can each justify exploration. Record what the person sees, what they must remember or infer between views, and where a wrong inference matters. Separate user feedback from your interpretation. Check the available data, units, missing cases and rights to use assets. Keep internal notes and invented metrics out of the public interface.
+
+When two cases look alike yet require different actions, try revealing the missing fact first. Reserve an unseen third case for evaluation. When the task is discovery or appreciation, start with what someone could notice, feel or try. A creative brief needs no prior failure. For a shared link or handoff, also try opening it as the recipient in a clean session.
 
 Ask both questions before looking at a component library.
 
 - What could someone experience directly about this subject that words currently explain?
 - What are they doing in their head that the interface could do for them?
 
-If an ordinary control or a clearer label solves it, describe that fix and stop. If the data cannot support a representation, narrow the claim, label a schematic or drop it.
+If an ordinary control or a clearer label fully solves the task, describe that fix and stop. If the data cannot support a representation, narrow the claim, label a schematic or drop it.
 
 ## Try different explanations
 
@@ -25,7 +27,9 @@ If an ordinary control or a clearer label solves it, describe that fix and stop.
 3. For each promising idea, name the action, the immediate visible result, what stays fixed and the decision it could improve. Remove it mentally. What must the person reconstruct again? Weigh that cost against discovery, input effort, lost context and misleading precision. Drop ideas that add ceremony.
 4. Recommend zero or one hypothesis per flow. State the static alternative, why the choice could help, a keyboard and nonvisual equivalent, a new example with a known answer and a result that would make you drop the interaction. Keep the other directions and reasons for rejection brief.
 
-See [worked examples](references/examples.md) if the task is unfamiliar or the design starts to resemble a stock widget. Consult [optional design tools](references/tools.md) only for a specific unresolved question. No tool is required.
+Compare proposals by what the person knows, can change and eventually commits to. If those are identical, ask how perception, understanding or enjoyment would differ. Keep a genuinely different experience even if it uses the same steps.
+
+See [worked examples](references/examples.md) for a portable sketch with a matching table. Consult [optional design tools](references/tools.md) only for a specific unresolved question. No tool is required.
 
 ## Match the requested deliverable
 

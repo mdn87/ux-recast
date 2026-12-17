@@ -1,10 +1,12 @@
 """Read a design reference as data. Python 3.11+, no installs or credentials."""
 
 import argparse
+from collections import Counter
 import csv
 from hashlib import sha256
 import io
 import json
+from math import log1p
 from pathlib import Path
 import re
 from urllib.error import HTTPError
@@ -58,22 +60,86 @@ def fetch(provider, url):
     return data
 
 
-def guidance(data, query):
-    rows = csv.DictReader(io.StringIO(data.decode("utf-8-sig")))
-    columns = ["Category", "Issue", "Platform", "Do", "Don't", "Severity"]
-    if not set(columns).issubset(rows.fieldnames or ()):
-        raise ValueError("expected UI UX Pro Max ux-guidelines.csv")
-    terms = set(re.findall(r"\w+", query.casefold()))
-    if not terms:
-        raise ValueError("supply guidance search words")
-    hits = []
-    for row in rows:
-        selected = {key: row[key] for key in columns}
-        words = set(re.findall(r"\w+", " ".join(selected.values()).casefold()))
-        if terms & words:
-            hits.append((len(terms & words), selected))
-    hits.sort(key=lambda pair: pair[0], reverse=True)
-    return {"total": len(hits), "matches": [row for _, row in hits[:5]]}
+STOP = set("a an and are as at be by for from how i in is it of on or should show that the this to when with "
+           "after before was were only then than all has have your what can during which will using".split())
+LABELS = {"Issue", "Guideline", "Data Type", "Best Chart Type", "Style Category", "UI_Category",
+          "Product Type", "Icon Name", "Pattern Name", "Family", "Font Pairing Name"}
+EXCLUDE = re.compile(r"code|snippet|import|url|config|^no$", re.I)
+
+
+def words(value):
+    for word in re.findall(r"[^\W_]+", value.casefold()):
+        if word not in STOP:
+            # Normalize straightforward variants without a language-model dependency.
+            if word.endswith("ing") and len(word) >= 7:
+                word = word[:-3]
+            elif len(word) > 4 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+                word = word[:-1]
+            yield word
+
+
+def rank(sources, query):
+    """BM25 with boosted labels and keywords. Keep competing guidance and caveats together."""
+    terms = set(words(re.sub(r"\bdifference between\b", "", query, flags=re.I)))
+    docs = []
+    frequencies = Counter()
+    length_sum = count = 0
+    for dataset, data in sources:
+        rows = csv.DictReader(io.StringIO(data.decode("utf-8-sig")))
+        fields = [k for k in rows.fieldnames or [] if not EXCLUDE.search(k)]
+        if not (LABELS | {"Keywords"}).intersection(fields):
+            raise ValueError(f"unrecognized design dataset: {dataset}")
+        for row in rows:
+            entry = {k: row[k] for k in fields if row[k]}
+            matched = Counter()
+            length = 0
+            for field, value in entry.items():
+                weight = 4 if field in LABELS else 3 if "Keywords" in field else 1
+                for token in words(value):
+                    length += 1
+                    if token in terms:
+                        matched[token] += weight
+            count += 1
+            length_sum += length
+            if matched:
+                frequencies.update(matched.keys())
+                docs.append((length, matched, {"dataset": dataset, "row": rows.line_num, **entry}))
+    mean = length_sum / max(1, count)
+
+    def score(doc):
+        length, matched, _ = doc
+        k = 1.2 * (0.25 + 0.75 * length / mean)
+        # Give multi-term evidence precedence over a single rare word in a short title.
+        relevance = sum(log1p((count - frequencies[w] + 0.5) / (frequencies[w] + 0.5))
+                        * tf * 2.2 / (tf + k) for w, tf in matched.items())
+        return relevance * (1 + log1p(len(matched)))
+
+    docs.sort(key=score, reverse=True)
+    return {"datasets": len(sources), "total": len(docs), "matches": [entry for _, _, entry in docs[:5]]}
+
+
+def library(root, domain, query, finding):
+    if finding:
+        issues = json.loads(finding.read_text(encoding="utf-8"))["findings"]
+        selected = [f for f in issues if f.get("id") == query]
+        if len(selected) != 1:
+            raise ValueError("expected one matching finding ID")
+        query = " ".join(selected[0].get(k, "") for k in ("task_step", "observed", "principle"))
+    root = root.resolve(strict=True)
+    sources = []
+    digest = sha256()
+    for path in sorted([*root.glob("*.csv"), *root.glob("stacks/*.csv")]):
+        name = path.relative_to(root).with_suffix("").as_posix()
+        if domain and name != domain:
+            continue
+        if not path.resolve().is_relative_to(root) or not path.is_file() or path.stat().st_size > 2 * MIB:
+            raise ValueError(f"invalid library entry: {name}")
+        data = path.read_bytes()
+        digest.update(name.encode() + b"\0" + sha256(data).digest())
+        sources.append((name, data))
+    if not sources:
+        raise ValueError("no matching CSVs in this data directory")
+    return {"provider": "guidance", "source": "library", "sha256": digest.hexdigest(), **rank(sources, query)}
 
 
 def penpot(data):
@@ -148,11 +214,21 @@ def main():
     parser.add_argument("item", nargs="?", help="guidance search words or public registry slug")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--file", type=Path, help="read a local export without network access")
+    source.add_argument("--library", type=Path, help="local UI UX Pro Max data directory")
+    parser.add_argument("--domain", help="restrict the library to a dataset, e.g. charts or stacks/react")
+    parser.add_argument("--finding", type=Path, help="local findings JSON, with the finding ID as query")
     source.add_argument("--live", action="store_true", help="read one public CSV or registry entry")
     args = parser.parse_args()
     if args.provider == "guidance" and not args.item:
         parser.error("supply guidance search words")
+    if (args.domain or args.finding) and not args.library:
+        parser.error("--domain and --finding require --library")
     try:
+        if args.library:
+            if args.provider != "guidance":
+                parser.error("--library is only for guidance")
+            print(json.dumps(library(args.library, args.domain, args.item, args.finding), indent=2))
+            return
         if args.file:
             if args.provider != "guidance" and args.item:
                 parser.error("omit the registry slug with --file")
@@ -164,7 +240,7 @@ def main():
             origin = public_url(args.provider, args.item)
             data = fetch(args.provider, origin)
         if args.provider == "guidance":
-            result = guidance(data, args.item or "")
+            result = rank([("ux-guidelines", data)], args.item)
         elif args.provider == "penpot":
             result = penpot(data)
         else:
