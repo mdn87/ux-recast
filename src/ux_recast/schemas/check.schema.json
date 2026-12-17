@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mdn87/ux-recast/schemas/check.schema.json",
+  "title": "ux-recast portable behavioral check (check@1)",
+  "description": "Closed cross-project behavioral check definition. Contains only allowed structural roles, setup conditions, and a trusted predicate name; no free text, remedies, visuals, selectors, or executable expressions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["roles", "setup", "predicate"],
+  "properties": {
+    "roles": {
+      "type": "array",
+      "const": ["list", "item", "detail", "return"]
+    },
+    "setup": {
+      "type": "array",
+      "const": ["filtered", "scrolled", "similar_pair", "insert_before_open_item"]
+    },
+    "predicate": {
+      "type": "string",
+      "const": "focus_returns_to_open_item"
+    }
+  }
+}

@@ -20,25 +20,55 @@ EXPECTED = {
     "ux_recast/schemas/task.schema.json", "ux_recast/schemas/state.schema.json",
     "ux_recast/schemas/packet.schema.json", "ux_recast/schemas/receipt.schema.json",
     "ux_recast/schemas/findings.schema.json", "ux_recast/schemas/comparison.schema.json",
+    "ux_recast/schemas/check.schema.json",
     "ux_recast/records/templates/PRODUCT.md", "ux_recast/records/templates/DESIGN.md",
+    "ux_recast/records/templates/comparison.html",
     "ux_recast/schemas/lesson.schema.json", "ux_recast/schemas/documentation.schema.json",
     "ux_recast/docs/templates/guide.md", "ux_recast/docs/templates/sheet.html",
+    "ux_recast/checks/v1/index.json",
+    "ux_recast/skill_data/manifest.json",
+    "ux_recast/skill_data/explore-interactions/SKILL.md",
+    "ux_recast/skill_data/explore-interactions/agents/openai.yaml",
+    "ux_recast/skill_data/explore-interactions/references/examples.md",
+    "ux_recast/skill_data/explore-interactions/references/tools.md",
+    "ux_recast/skill_data/improve-ux/SKILL.md",
+    "ux_recast/skill_data/improve-ux/references/playbook-improve-ux.md",
+    "ux_recast/skill_data/improve-ux/references/redesign-references.md",
+    "ux_recast/skill_data/improve-ux/templates/brief.md",
+    "ux_recast/skill_data/improve-ux/templates/comparison.example.json",
+    "ux_recast/skill_data/improve-ux/templates/flows.md",
+    "ux_recast/skill_data/tools/assets/coverage.html",
+    "ux_recast/skill_data/tools/scripts/coverage_sketch.py",
+    "ux_recast/skill_data/tools/scripts/design_reference.py",
 }
 
 PROBE = r"""
-import json, sys
+import json, pathlib, sys, tempfile
 sys.path.insert(0, sys.argv[1])
 import ux_recast
-from ux_recast import rubric, contracts
-from ux_recast.records import context
+from ux_recast import rubric, contracts, skills
+from ux_recast.records import context, checks
 from ux_recast.cycle import control
 from ux_recast.providers import lugos_autowork, local_agent
+bundle = skills.load_bundle()
+with tempfile.TemporaryDirectory() as td:
+    cases = pathlib.Path(td) / "cases.json"
+    out_html = pathlib.Path(td) / "study.html"
+    cases.write_text(json.dumps([{
+        "name": "Wheel", "question": "When?", "context": "Test.", "remove": "B",
+        "slots": [{"label": "10:00", "available": ["A", "B"], "need": 1}],
+    }]), encoding="utf-8")
+    cov_rc = skills.run_tool("coverage", [str(cases), "--out", str(out_html)])
+    cov_ok = cov_rc == 0 and out_html.is_file() and "<table" in out_html.read_text(encoding="utf-8")
 print(json.dumps({
     "file": ux_recast.__file__,
     "rubric_version": rubric.version(),
     "rubric_bytes": len(rubric.read_bytes("rubric.md")),
     "schemas": sorted(k for k in contracts.KINDS if contracts.schema(k)["title"]),
     "starters": [len(context.starter(n)) > 0 for n in context.NAMES],
+    "skill_bundle_files": len(bundle["files"]),
+    "checks_match_builtin": checks.match(["list", "item", "detail", "return"], include_local=False)["matches"],
+    "coverage_tool_ok": cov_ok,
 }))
 """
 
@@ -82,8 +112,11 @@ class WheelPackageData(unittest.TestCase):
         self.assertTrue(payload["file"].replace("\\", "/").startswith(str(self.target).replace("\\", "/")), payload["file"])
         self.assertEqual(payload["rubric_version"], "2")
         self.assertGreater(payload["rubric_bytes"], 1000)
-        self.assertEqual(payload["schemas"], ["comparison", "documentation", "findings", "lesson", "packet", "receipt", "state", "task"])
+        self.assertEqual(payload["schemas"], ["check", "comparison", "documentation", "findings", "lesson", "packet", "receipt", "state", "task"])
         self.assertEqual(payload["starters"], [True, True])
+        self.assertEqual(payload["skill_bundle_files"], 13)
+        self.assertEqual(payload["checks_match_builtin"], [])
+        self.assertTrue(payload["coverage_tool_ok"])
 
 
 if __name__ == "__main__":
