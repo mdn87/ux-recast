@@ -10,6 +10,19 @@ Stage 2 of the redesign method. Both flows as step lists under the same conditio
 
 Observations: where the current organization follows storage or processing rather than the task; information asked for that the application holds; decisions split across screens; machinery exposed.
 
+## Interaction discovery (optional, Redesign only)
+
+- What is unique about this subject that could be experienced interactively instead of explained through text?
+- What is the person currently having to do in their head that the interface could let them do directly?
+
+If ordinary controls already serve the task, keep them and skip exploration. Otherwise, name the relationship the person needs to grasp and the evidence available to show it faithfully.
+
+Start with the strongest simple static explanation. You can explore several ways to act on the relationship, such as isolating a difference or changing a constraint. What would the person have to work out again if each interaction disappeared? Even with equivalent information, reduced cognitive effort, improved spatial understanding or easier comparison can justify the interaction.
+
+Compare promising options under **Alternatives considered**. If the evidence is weak or the benefit too small, keep the baseline and make no recommendation.
+
+Otherwise recommend the simplest effective option as a **design hypothesis** (at most one per flow). In one sentence, connect the action, its immediately visible consequence and the insight it could give. Include an accessible fallback, a task that tests the same insight on an unfamiliar example and a reason to drop the interaction.
+
 ## Proposed
 
 Scope deliberately open to change: screen boundaries and navigation, the order of decisions, grouping and placement, labels and explanations, defaults and remembered choices, when advanced options appear, and progress, completion and recovery behaviour.
@@ -36,4 +49,4 @@ Empty, loading, error, partial completion, and what the person sees and can do i
 
 ## Walkthrough evidence
 
-For the plan-stage checkpoint: the proposed flow above goes into `evidence.json` as `plan`, so a fresh evaluator can walk it before anything is built.
+For the plan-stage checkpoint, put only the proposed user-visible steps, controls and consequences in `evidence-plan.json` as `plan`. Keep hypotheses, alternatives, rationale, predicted insights and transfer tasks out of the fresh evaluator's handoff.
