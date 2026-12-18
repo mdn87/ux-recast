@@ -17,6 +17,10 @@ Try the [three worked experiments](docs/evidence/interaction-experiments.md) to 
 - **Install both skills without a checkout:** Run `ux-recast skills sync --scope user` (or `--scope project` at a Git repo root) to copy self-contained `improve-ux` and `explore-interactions` skills into Codex, Antigravity and Claude Code, `ux-recast doctor --json` to verify files and check for shadowing, and `ux-recast skills tool <coverage|reference> -- ...` to run the bundled helpers from any working directory. See [skills-sync.md](docs/plans/skills-sync.md).
 - **Cross-project behavioral checks:** Validate closed `check@1` definitions with `ux-recast validate check FILE`, match active checks by role with `ux-recast lessons match --roles list,item,detail,return`, and run two-project trial/qualification with `ux-recast lessons trial` and `ux-recast lessons qualify` (backed by `ux_recast.evidence.focus_probe` and `evidence_archive.record_check`). See [cross-project-checks.md](docs/plans/cross-project-checks.md) and the [Dias Phase A focus spike](docs/evidence/dias-phase-a-focus-spike-2026-12-17.md).
 
+## Next round (proposed)
+
+- **Visual art direction with image models (`#8`):** Companion skill `explore-visuals` inserting Stage 3A (reference-driven art direction with image generators like GPT Image 2.6 or Nano Banana 3, including an unanchored clean-slate direction) and Stage 3B (`DESIGN.md` token/component translation) ahead of implementation and visual fidelity evaluation. See [explore-visuals.md](docs/plans/explore-visuals.md).
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md).
