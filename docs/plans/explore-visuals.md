@@ -136,7 +136,8 @@ Because mirrored workspaces such as `MyDocs` sync even gitignored directories to
   - Override: `UX_RECAST_VISUALS_CACHE`
 - **Tracked inside the project:**
   - `ux/<task>/art-direction.md` (run notes, reference ledger, prompt log, selection record, signature-moves table)
-  - Small WebP signature-move crops under `ux/<task>/art-direction/crops/` (`<= ~300 KB` total per task) so Stage 4 Pass B remains verifiable on clean checkouts; no full plates or contact sheets unless explicitly opted in.
+  - Small WebP signature-move crops under `ux/<task>/art-direction/crops/` (`<= ~300 KB` total per task) by default for personal/Lugos repositories so Stage 4 Pass B remains verifiable on clean checkouts; no full plates or contact sheets unless explicitly opted in.
+  - **External-only crop toggle (for work / regulated repositories):** Projects can opt out of committing crops (`crops_in_repo: false` in project configuration / `--no-commit-crops` in Phase B) so signature-move crops stay strictly in the external cache outside the repository. On another host without that cache, Stage 4 Pass B records fidelity as `unverifiable`.
 - **Project-local aesthetics:** Visual identity never travels across projects; only the `explore-visuals` methodology travels.
 
 ## Phase A pilot protocol (Renewed first)
@@ -146,7 +147,7 @@ Pre-register the experiment using the already-shipped `ux-recast/comparison@2` (
 - **Arms:**
   - **Arm I (image-first):** Full Stage 3A–3C workflow within the frame budget (5 pre-selection + at most 3 development + 1 reserve).
   - **Arm C (code-first control):** Existing Stage 3. Never sees Stage 3A concepts.
-- **Shared controls across both arms:** Accepted rough-to-polished flow and `## Visual brief`, same reference ledger, same starting specimen assets, **same standalone-asset allowance** (every generated asset logged per arm for attribution so bespoke imagery does not confound art direction), same stack and coding model, same total time ceiling (including research), and one repair batch. If a `3A → 2` back-edge revises the flow, both arms receive the revised flow before building.
+- **Shared controls across both arms:** Accepted rough-to-polished flow and `## Visual brief`, same reference ledger, same starting specimen assets, **same standalone-asset allowance** (both arms may generate standalone non-UI assets within budget, with every generated asset logged per arm for attribution), same stack and coding model, same **agent active-work time ceiling** (including research; excluding async idle wait and operator review time, with operator active review time reported separately alongside effort), and one repair batch. If a `3A → 2` back-edge revises the flow, both arms receive the revised flow before building.
 - **Blind evaluation on built software:** Run both built arms on the **held-out unseen specimen** at desktop and `375 px` through the scripted sequence: rough, mid, polished, reverse, reset, keyboard-only, reduced motion. Present randomized, unlabeled built sequences to a judge uninvolved in concept selection; record **craft** and **task clarity** separately (ties allowed). Verify contrast, `>= 44 px` targets, focus, `#6` checks, landmark registration across rough → polished on the same stone, and `375 px` stone + control co-visibility independently against requirements.
 - **Decision signals:**
   - **PASS** (proceed to Phase B skill-only trial for creative scope): Arm I wins on craft, loses no task clarity, preserves every defining move (`preserved` or `planned-correction`), has zero behavioral or accessibility regressions vs Arm C or requirements, and stays within the frame budget and time ceiling.
@@ -161,8 +162,8 @@ Pre-register the experiment using the already-shipped `ux-recast/comparison@2` (
 - **Phase B (only after a Phase A PASS):** Add `skills/explore-visuals/SKILL.md`, `agents/openai.yaml`, templates (visual brief, reference ledger, signature-moves table), links from `skills/improve-ux/SKILL.md` and `docs/playbook-improve-ux.md`, and add `explore-visuals` to `skills sync` (`#7`) and `doctor`.
 - **Phase C (only after repeated unmet need is demonstrated):** Add a lean `art-direction@1` schema covering only fields actually consumed, a `ux-recast compare` target-vs-built crop view, and (if repeated research cost is proven) a model-ID + contradiction-triggered prompting guide cache.
 
-## Open human tradeoffs to settle before Phase A
+## Settled operator decisions (2026-12-17)
 
-1. **Operator selection time:** Image-first adds human-in-the-loop selection time that code-first does not; excluding it biases the pilot toward Arm I. *Recommendation:* count it inside the time ceiling and also report it separately.
-2. **Standalone asset allowance:** Allowing both arms to generate standalone non-UI assets (logged per arm for attribution) is realistic and avoids handicapping `real-asset` moves (*recommended*). Disallowing both is a purer test of art direction alone, but handicaps raster-dependent moves.
-3. **Crop retention:** Committing `~300 KB` of WebP signature-move crops under `ux/<task>/art-direction/crops/` keeps Pass B verifiable on clean checkouts (*recommended*), whereas keeping crops only in `%LOCALAPPDATA%` avoids OneDrive mirror growth at the risk of `unverifiable` fidelity on another host.
+1. **Time ceiling & operator selection time:** The Phase A time ceiling measures **agent active-work time only** (excluding asynchronous idle wait—such as overnight UTP review—and operator review minutes). Operator active review time for Arm I direction selection is recorded separately in the `comparison@2` effort section so the craft gain can be weighed against human review minutes.
+2. **Standalone asset allowance:** **Allow both arms** (Arm I and Arm C) to generate standalone non-UI assets within budget, logging every generated asset per arm for attribution.
+3. **Signature-move crop retention:** **Commit crops by default** (`~300 KB` WebP under `ux/<task>/art-direction/crops/`) for Lugos/personal projects so Stage 4 Pass B stays verifiable across clean checkouts, and include an explicit **project-level toggle** (`crops_in_repo: false` / `--no-commit-crops`) so work or sensitive repositories can keep crops external-only in the out-of-repo cache.
