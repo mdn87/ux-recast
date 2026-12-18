@@ -1,121 +1,168 @@
 # 8. Visual art direction with image models (`explore-visuals`)
 
-**Proposal for next improvement round · 2026-12-17.** Add a companion skill, `explore-visuals`, alongside [Explore Interactions](../../skills/explore-interactions/SKILL.md) so an image generator creates competing visual art directions first, the coding agent acts as art director and implementation engineer, and `ux-recast` verifies whether the built interface actually works and stays faithful to the chosen direction.
+**Proposal for next improvement round · revised 2026-12-17 after 3-family debate panel** (Claude Opus, Codex Astra, Gemini Neon; Chair synthesis). Add a companion skill, `explore-visuals`, alongside [Explore Interactions](../../skills/explore-interactions/SKILL.md) so an image generator creates competing visual art directions first, the coding agent acts as art director and implementation engineer, and `ux-recast` verifies whether the built interface actually works and preserves the chosen craft.
+
+No Phase B or Phase C implementation starts before a Phase A verdict.
 
 ## Motivation
 
-`ux-recast` now teaches agents how to diagnose tasks, explore subject-specific interactions (`explore-interactions`), verify behavioral invariants ([`#6`](cross-project-checks.md)), and distribute skills across hosts ([`#7`](skills-sync.md)). One major gap remains: during Stage 3, we still rely on the coding agent to invent visual design while writing layout and CSS code.
+`ux-recast` teaches agents how to diagnose tasks, explore subject-specific interactions (`explore-interactions`), verify behavioral invariants ([`#6`](cross-project-checks.md)), and distribute skills across hosts ([`#7`](skills-sync.md)). One major gap remains: during Stage 3, we still rely on the coding agent to invent visual design while writing layout and CSS code.
 
 Operator observation (2026-12-17):
 
 - Having a modern image generator (such as GPT Image 2.6 or Nano Banana 3) design the visual surface first—after the agent researches current model-specific prompting practices and curates real visual references—consistently produces far stronger visual design than asking a coding agent to design directly in code.
 
+**Core roundtable finding:** All three model families agreed that image generators already excel at Stage 3A composition, material mood, and typographic voice, while real shipped quality is lost in **poster-style selection** and **Stage 3B → 3C translation collapse** (a rich mockup silently flattened into generic CSS). This revision trims premature CLI/caching/schema machinery and concentrates rigor on selection survivability, translation fidelity, independent evaluation, and a controlled Phase A pilot.
+
+## What changed from the initial `1e05611` draft
+
+| # | Initial draft (`1e05611`) | Revised after roundtable | Why |
+| --- | --- | --- | --- |
+| 1 | Select on one desktop hero frame; develop mobile and states after selection. | **5-frame pre-selection funnel:** 3 desktop primaries → coverage check → one `375 px` portrait companion each for the top 2 → anonymous paired judging with a `reject-both` option. | Pretty posters must lose at selection, not in Stage 3C. |
+| 2 | At least one direction unanchored. | **Unanchored is the default for all 3 directions** in creative redesigns; `anchored: true` is a logged opt-in for preservation-constrained work. | Escapes inherited layout and avoids confounding anchoring with art direction. |
+| 3 | Generate desktop, mobile, mid-interaction, long-title, empty, and error states. | **At most 3 development frames** after selection. Never generate empty, error, or dense-table states. | Prevents cross-generation drift and garbled glyphs; deterministic states belong to `DESIGN.md` tokens and Stage 4. |
+| 4 | Stage 2 → 3A handoff contract unstated. | Sanitized `## Visual brief` section in `ux/<task>/flows.md` (with explicit `NOT-fixed` list, stripping the current-flow table) plus **at most one gated `3A → 2` back-edge**. | Keeps `flows.md` as one source of truth without leaking old layout into unanchored runs. |
+| 5 | References carry roles only. | Mandatory **inspection gate** and rights ledger (`borrow X`, `exclude Y`). Conditioning is **1 dominant image + at most 1 supporting image**; remaining references pass as concrete visual-language descriptors with negative transfer. | Prevents collage bleed and watermark poisoning; degrades cleanly on text-only backends. |
+| 6 | 3B outputs a transfer table plus tokens. | **Signature-moves table** (3–5 rows, 1–2 marked **defining**, realization modes, observable failure conditions) and **planned-divergence ledger**, **frozen before 3C**. Build the hardest transition first in the real component. | Stops silent collapse to flat CSS and prevents post-hoc omissions from being excused as exceptions. |
+| 7 | One target-vs-built diff pass inside Stage 4. | **Two separate fresh-context passes:** blind usability **Pass A** first, then paired-crop fidelity **Pass B** with a closed verdict taxonomy, sharing the single repair batch. | Prevents target renders and design rationale from biasing the usability walkthrough. |
+| 8 | Store raw PNGs in gitignored `.ux-review/visuals/`. | Store raw renders **outside the repo tree** (`%LOCALAPPDATA%` / `~/.cache`, env-overridable). Commit only `art-direction.md` and small WebP signature-move crops (`~300 KB` max). | `MyDocs` mirrors even gitignored subdirectories to OneDrive without deleting. |
+| 9 | Shared `~/.config/ux-recast/image-guides/` cache, 30-day TTL, and `visuals guide` CLI. | **Cut.** Replaced by dated per-run `## Run notes` keyed on host tool + exposed model ID. | A model family name does not identify host tool capabilities, and calendar TTLs create churn. |
+| 10 | `art-direction@1` schema in Phase B; `compare` fidelity view in Phase C. | **Deferred** until Phase A shows which fields are actually consumed. | Schemas authored before pilot evidence fossilize guesses. |
+| 11 | Uncontrolled Renewed pilot. | **Controlled Image-first (I) vs Code-first (C)** pilot recorded as `ux-recast/comparison@2` (`kind: "method"`), judged blindly on **built software**. Renewed first; Dias only after a Renewed PASS. | Tests the real claim—better shipped software, not prettier pictures. |
+
 ## Where it fits in `ux-recast`
 
-Split existing Stage 3 (**Visual design**) of [the redesign-first method](redesign-first.md) into three explicit sub-stages when visual exploration is active:
+Split existing Stage 3 (**Visual design**) of [the redesign-first method](redesign-first.md) into three sub-stages when visual exploration is active:
 
 | Stage | Responsibility | Primary owner |
 | --- | --- | --- |
 | 1. Discovery | Understand the person, task, constraints, and real content (`brief.md`, `task.json`) | `improve-ux` |
-| 2. Interaction exploration | Discover better ways to experience or accomplish the task (`flows.md`, interactive sketch) | `improve-ux` + `explore-interactions` |
-| **3A. Art direction** | Research image-model prompting, curate cross-disciplinary visual references, generate 3 competing directions, and develop the winning direction across desktop, mobile, and consequential states | `explore-visuals` (image generator + agent as art director) |
-| **3B. Design translation** | Extract a coherent token and component system (`DESIGN.md`, `basis: proposed` per [D-16](../decisions/0016-an-accepted-design-direction-design-md-basis-acc.md)) from the accepted direction, reconciling accessibility and real data ranges | `explore-visuals` + coding agent |
-| **3C. Implementation** | Build the working interface in the target stack | Coding agent |
-| 4. Evaluation | Run functional & behavioral checks ([`#6`](cross-project-checks.md)), fresh-context walkthrough, and **visual fidelity comparison** of rendered screenshots against the accepted Stage 3A target | `ux-recast` + fresh evaluator |
-| 5. Comparison | Record before/after evidence, fidelity deltas, accepted/rejected art directions, and lessons | `ux-recast` (`comparison.json`, `.ux-recast/`) |
+| 2. Interaction exploration | Design and verify the proposed flow (`flows.md`, `## Visual brief`, optional `explore-interactions`, fresh-context plan walkthrough, human direction acceptance) | `improve-ux` + `explore-interactions` |
+| **3A. Art direction** | Inspect host image tool & guidance, curate open-access references, run the 5-frame pre-selection funnel, obtain anonymous human selection, and generate up to 3 development frames | `explore-visuals` (image generator + agent as art director) |
+| **3B. Design translation** | Freeze the signature-moves table, `DESIGN.md` (`basis: proposed` per [D-16](../decisions/0016-an-accepted-design-direction-design-md-basis-acc.md)), and planned-divergence ledger before writing UI code | `explore-visuals` + coding agent |
+| **3C. Implementation** | Build the defining move's hardest transition first in the real component on an isolated route, then integrate with real copy and live data | Coding agent |
+| 4. Evaluation | **Pass A (blind):** walkthrough, `#6` behavioral checks, keyboard/focus, reduced motion, held-out fixture. **Pass B (fidelity):** separate paired-crop audit per signature move. One shared repair batch; Pass A always outranks Pass B. | `ux-recast` + two fresh evaluator contexts |
+| 5. Comparison | Record Pass A results, Pass B verdicts per move, accepted/rejected directions, effort, and `decision: pending` | `ux-recast` (`comparison.json`, `.ux-recast/`) |
 
 ## Activation policy
 
-Keep creative exploration high-leverage without adding ceremony or image-generation cost to routine work:
-
-| Project / task shape | `explore-visuals` policy |
+| Project or task | Policy |
 | --- | --- |
-| Substantial creative redesign or new visual identity, when an image generator is available | **Default visual exploration path** (Stages 3A → 3B → 3C) |
-| Utilitarian or data-dense operator application (especially when an accepted `DESIGN.md` already exists per D-16) | **Optional (opt-in)** when visual hierarchy or density needs a fresh break |
+| Substantial creative redesign or new visual identity, with an image tool available | **Default 3A–3C path**, pending a Phase A PASS |
+| Utilitarian or data-dense app, or when an accepted `DESIGN.md` exists (D-16) | **Opt-in**; narrows to **skip-by-default** if the post-PASS Dias transfer test loses |
 | Routine bug fixes, isolated layout/focus repairs, or `Assess` critiques | **Skip** |
 | No image-generation backend available in the host session | **Degrade cleanly** to text/reference art direction or manual image import; never block `improve-ux` or install paid tools unprompted |
 
-## Proposed workflow
+## Stage handoffs and guardrails
 
-### 1. Research the active image generator (model-neutral, cached locally)
+### Stage 2 → Stage 3A: `## Visual brief` in `ux/<task>/flows.md`
 
-- Identify whichever image generator is actually configured in the session (for example, GPT Image 2.6, Nano Banana 3 / Gemini image generation, `lugos.media`, or an operator-supplied tool). `ux-recast` core stays stdlib-only ([D-02](../decisions/0002-python-3-11-standard-library-core-optional-extra.md)) and never hardcodes one vendor API.
-- Retrieve current, model-specific prompting guidance (how the model handles multi-reference image conditioning, layout composition, typography rendering, aspect ratios, iterative region edits, and failure modes).
-- Cache distilled prompting notes locally under `~/.config/ux-recast/image-guides/<model-family>.md` with `fetched_at`, source URLs, and a staleness window (for example, 30 days) so subsequent runs reuse verified guidance instead of repeating broad searches or relying on stale wheel-baked prompt recipes.
+Stage 2 finishes and receives human direction acceptance before Stage 3A begins. Pass **only** a sanitized `## Visual brief` extract into Stage 3A (never the current-flow table, which leaks old layout):
 
-### 2. Research and curate cross-disciplinary visual references
+- **(a) Screens and states:** At most 5 consequential screens or states, keyed to `task.json` steps (proposed rows only).
+- **(b) Content manifest:** Short real domain strings for primary compositions, the longest real headline or caption for the mobile companion, and real counts/data ranges. Never lorem ipsum.
+- **(c) Interaction beats stated as behavior:** Describe behavior and keyframes in prose (for example, *"continuous rough-to-polished transition, reversible"* rather than *"horizontal HTML range slider"*).
+- **(d) Hard constraints:** Desktop target and `375 px`, platform, and mandated identity assets.
+- **(e) `NOT-fixed` list:** Layout geometry, navigation placement, palette, typography, surface materials, imagery, and metaphor.
 
-- Look beyond existing websites and UI kits: pull from editorial print, industrial design, architecture, museum exhibition plates, technical manuals, packaging, photography, and physical objects intrinsic to the subject.
-- Assign every curated reference an explicit **role**—such as `typography`, `composition`, `material`, `lighting`, `color-temperature`, or `information-density`—so the prompt specifies *what to borrow from each reference* rather than blending them into generic collage noise.
-- Record source attribution and rights notes. References and generated concept renders guide visual design; never copy third-party copyrighted art, photography, or game assets into production builds without explicit rights.
+**Held-out fixture:** Record an unseen specimen or content case by ID in `task.json`. It never appears in `## Visual brief` or in any Stage 3A prompt; Stage 4 Pass A and the Phase A judge test against it to catch hero-data overfitting.
 
-### 3. Generate three substantially different art directions
+**Bounded `3A → 2` back-edge (at most one per cycle):** Composition changes that leave behavior intact need no back-edge. If a visual direction implies a new action, changes what the user learns, or hides a required step, log an **interaction proposal**, route it back through `explore-interactions` (creative-opportunity trigger), re-run the Stage 2 fresh-context plan walkthrough and human re-acceptance, and re-compare affected directions on the revised brief. Never adopt unreviewed behavior silently in Stage 3C.
 
-- Hold **content, domain facts, and Stage 2 functional/interaction requirements constant** across all three directions so differences reflect genuine art direction rather than missing features or lorem ipsum.
-- **Unanchored ("clean-slate") requirement:** Generate **at least one direction without showing the image generator the existing interface**. Withholding the current screenshot prevents anchoring every candidate to layout decisions the redesign is trying to escape.
-- Example application (**Renewed** gemstone showcase, incorporating the rough-to-polished interaction from Stage 2):
+**Creativity guardrail:** Do not put WCAG contrast numbers, tap-target pixel rules, or HTML widget names into image prompts. Constraints govern content and transfer, never aesthetics.
 
-| Direction | Cross-disciplinary reference material | Anchored to current UI? |
+### Stage 3A → Stage 3B: `ux/<task>/art-direction.md`
+
+1. **Run notes (no shared guide cache yet):** Record date, host tool (Antigravity `image-generator`, Claude/MCP image tools, `lugos.media`, or manual import—strictly backend-agnostic with zero vendor adapters in `ux-recast` per [D-02](../decisions/0002-python-3-11-standard-library-core-optional-extra.md)), exposed model ID, official first-party sources checked, observed capabilities (attachments, edits, aspect ratios), and *documented vs observed behavior*, warning against legacy diffusion tag-soup guides. Promote to a user-level cache only if Phase A shows repeated research at real cost—and then key it on model ID plus a contradiction trigger, never a calendar TTL.
+2. **Reference ledger & inspection gate:**
+   - Source from open-access archives (Met Open Access, Smithsonian Open Access, Rijksmuseum, Cooper Hewitt, Library of Congress, NYPL public domain, Wikimedia Commons, Internet Archive) or operator-supplied files. No bulk scraping; no watermarked stock. References are input-only; production asset rights are tracked separately.
+   - The agent must actually view each item and log: URL, credit, license/allowed use, assigned role (`typography`, `composition`, `material`, `lighting`, `color-temperature`, `density`), *borrow X*, *exclude Y*, and delivery mode (image or text). Drop any reference the agent cannot articulate.
+   - **Anti-collage conditioning cap:** Attach **1 dominant image + at most 1 supporting image** per direction (only where the tool supports it and transmission is permitted), paired with explicit negative transfer (*"no picture frames, hands, or physical tables"*). Translate all other references into concrete visual-language descriptors (grid, paper grain, serif class, polarity, lighting angle—never vague mood adjectives).
+3. **Unanchored generation:** By default, all three creative directions run in a fresh context receiving only `## Visual brief` + non-UI references—no current screenshot, no grayscale wireframe, no prior render, and no inherited layout instructions. `anchored: true` is an explicit logged opt-in for preservation-constrained work. Log exact inputs delivered per direction.
+4. **Example directions for Renewed** (incorporating the rough-to-polished interaction):
+
+| Direction | Cross-disciplinary reference material | Anchored? |
 | --- | --- | --- |
-| Natural history museum | Mineral specimen plates, archival photography, exhibition typography | No (clean-slate) |
-| Luxury editorial | Jewelry advertisements, fashion spreads, macro photography | No (clean-slate) |
-| Lapidary workshop | Technical illustrations, cutting diagrams, artisan notebooks | Optional / functional anchor |
+| Natural history museum | Mineral specimen plates, archival photography, exhibition typography | No (default) |
+| Luxury editorial | Jewelry print advertisements, fashion spreads, macro photography | No (default) |
+| Lapidary workshop | Technical illustrations, cutting diagrams, artisan notebooks | No (default) |
 
-- Present the three directions for human selection (supporting blind side-by-side comparison—for example via UTP `judge` ballots or an offline `ux-recast compare` board—so directions compete on visual craft and task fit rather than prompt rhetoric).
+5. **5-frame pre-selection funnel & development cap:**
+   - Generate **3 distinct desktop primary compositions** using real short strings (all drawn text is provisional; copy is never extracted from renders).
+   - Run a **requirement-coverage check** against `## Visual brief` (required controls present, content capacity, no invented features or facts). Reserve at most 1 regeneration for a coverage miss.
+   - Generate **1 `375 px` portrait companion** each for the **top 2** directions, showing the critical intermediate state with space reserved for the longest real headline or caption (judged on composition only; live text wrapping is verified in Stage 4).
+   - Present anonymous pairs to the operator (via UTP `judge` or an offline board) with a **`reject-both`** option. If both are rejected, record why and fall back to existing Stage 3 without further generation.
+   - On the selected winner, spend **at most 3 development frames**: remaining target viewport plus at most 1 visually transformative state. **Never generate empty, error, or dense-table states.** The selected desktop frame is canonical; conflicts resolve toward it and `DESIGN.md`.
+   - **Frame log:** Count every generated output including rejects (cap: 5 pre-selection + at most 3 development + 1 reserve).
+   - Before freezing Stage 3B, verify that any source assets required by defining moves are actually obtainable.
 
-### 4. Develop the selected direction across viewports and states
+### Stage 3B → Stage 3C: Frozen translation contract
 
-- Once a direction is chosen, iteratively generate consistent companion views using the winning render as the style anchor:
-  - **Desktop** target viewport and **mobile (`375 px`)** layout.
-  - **Consequential interaction states** identified in Stage 2 (for example, mid-interaction rough-to-polished transition, dense/long-title stress case, empty/unavailable state, or error/recovery state).
+Freeze both artifacts in `ux/<task>/art-direction.md` and `DESIGN.md` (`basis: proposed`; preserve any existing accepted D-16 baseline separately) **before writing UI code**:
 
-### 5. Translate to `DESIGN.md` and code (Stage 3B → 3C)
+1. **Signature-moves table** (with `frozen_at` timestamp; 3–5 rows, with **1–2 marked defining**):
+   - Columns: `target crop path`, `intent`, `realization mode` (`css-native`, `real-asset`, `interactive-mechanism`, `discard`), `observable failure condition` (DOM-checkable bounds, computed sizes, or co-visibility where possible—no pseudo-precise eyeball raster ratios), `desktop rule`, `375 px rule`, and `technique or asset + fallback`.
+2. **`DESIGN.md` (`basis: proposed`)**:
+   - Tokens, tested loadable font stacks, verified WCAG contrast table (`>= 4.5:1` text, `>= 3:1` UI controls), spacing, layers/materials, responsive rules, and deterministic empty/error/loading states.
+   - **Planned-divergence ledger:** Upfront list of WCAG adjustments, `>= 44 px` targets, keyboard focus rings, real copy wrapping, and any **pre-declared** stack limitations or asset downgrades.
 
-Image generators excel at composition, hierarchy, material mood, color temperature, and typographic proportion, but frequently hallucinate micro-copy, invent unreadable small labels, or violate accessibility contrast and touch-target minimums. Stage 3B draws a hard boundary between what transfers from the mockup and what engineering owns:
+### Stage 3C build order
 
-| Taken from the generated art direction | Owned by `DESIGN.md` translation and code |
-| --- | --- |
-| Visual hierarchy, focal composition, spatial rhythm, grid proportions | Real application copy, data bindings, and long-text wrapping |
-| Surface/material palette, color temperature, light/dark polarity | Verified WCAG contrast ratios (`>= 4.5:1` body text, `>= 3:1` UI controls) |
-| Typographic pairing, scale contrast, display vs metadata voice | Licensed/web-safe font loading and fallback stacks |
-| Visual framing of the Stage 2 interaction | Keyboard navigation, visible focus rings, `>= 44 px` tap targets, reduced motion, and real loading/empty/error states |
+1. Pin the canonical render and signature-move crops directly in the coding agent's multimodal context.
+2. **Build the defining move's hardest transition first, in the real component**, on an isolated route with live text and real input (no throwaway static fidelity page).
+3. Capture and inspect it side by side against its target crop.
+4. Integrate into the application, recapture after integration, and take one self-check capture before Stage 4.
+5. Copy always comes from `brief.md` and live data—never from rendered mockup text.
 
-- Extract tokens, surface rules, spacing scale, type roles, and component anatomy into `DESIGN.md` (`basis: proposed` until the built revision is accepted per D-16) before writing UI code.
+### Stage 4: Two-pass evaluation (separate fresh contexts, one shared repair batch)
 
-### 6. Visual fidelity check and reusable design knowledge (Stage 4 → 5)
+No raw pixel/SSIM diffs and no numeric fidelity scores ([D-09](../decisions/0009-a-reviewer-score-is-a-signal-field-acceptance-is.md)).
 
-- Capture real browser/app screenshots of the built Stage 3C implementation on the same synthetic seed across desktop, `375 px` mobile, and key interaction states.
-- Run a **Target Art Direction vs Built Implementation** visual diff pass alongside the standard Stage 4 fresh-context cognitive walkthrough and functional checks:
-  - Separate **unintended visual drift** (flattened hierarchy, broken spacing rhythm, wrong surface contrast, lost focal moment) from **intentional usability/accessibility corrections** (larger legible labels, verified contrast adjustments, responsive stacking).
-  - Fix unintended visual drift in the bounded repair pass without regressing usability or behavioral checks.
-- **Storage & disk-hygiene contract:** Generated candidate PNGs are bulky and must not bloat Git history or mirrored workspaces:
-  - Keep full-resolution generated candidates and raw iterations under gitignored `.ux-review/visuals/<task>/` (or outside the repository in `~/.cache/ux-recast/visuals/<project>/<task>/`).
-  - Persist compact, structured design knowledge in the project under `.ux-recast/visuals/<task>/` (or `ux/<task>/art-direction.md`): model & prompting-guide revision, curated reference list with assigned roles, exact prompts, selected vs rejected directions with explicit reasoning, and any fidelity deviations resolved. Commit raster thumbnails only when explicitly opted in by the project.
-  - Keep project-specific visual aesthetics local (matching `#6` and `AGENTS.md`: visual identity never leaks across unrelated projects; only the `explore-visuals` methodology and cached model-prompting craft travel).
+- **Pass A — Blind usability & behavior:** Fresh evaluator **never sees** Stage 3A renders, design rationale, or the divergence ledger. Records findings before Pass B starts across: fresh-context walkthrough, `#6` behavioral checks, keyboard/focus, reduced motion, live desktop and `375 px`, forward/reverse/reset transitions (including verifying landmark registration and specimen identity on transitions that could otherwise lie), and the **held-out unseen fixture**.
+- **Pass B — Paired-crop visual fidelity:** Separate fresh context receives paired target-vs-built crops at desktop and `375 px` for each signature move, plus the frozen planned-divergence ledger and realization modes. Outputs one cited verdict per move:
+  - `preserved`
+  - `planned-correction`: pre-listed in the divergence ledger → pass, do not revert.
+  - `unintended-drift`: fix in the shared repair batch (including any `real-asset` move silently dropped to flat CSS).
+  - `stack-limitation`: valid **only if declared before Stage 3C**. A post-hoc limitation on a defining move counts as `unintended-drift`.
+- **Precedence & repair:** Both passes share the existing **single bounded repair batch**. Pass A always outranks Pass B; any fidelity repair that regresses Pass A is reverted. Record Pass A, Pass B verdicts, accepted/rejected directions, frame count, cost, elapsed time, and `decision: pending` in `comparison.json`. If target crops are missing, mark fidelity `unverifiable`.
 
-## Phased rollout plan
+## Storage and disk hygiene
 
-Follow the same evidence-first staging used for `#6`: prove the workflow on a real redesign before adding CLI automation.
+Because mirrored workspaces such as `MyDocs` sync even gitignored directories to OneDrive without deleting:
 
-### Phase A — Manual pilot (prove quality & translation fidelity first)
+- **Raw renders and iterations (always outside the repo tree):**
+  - Windows: `%LOCALAPPDATA%\ux-recast\visuals\<project>\<task>\`
+  - POSIX: `~/.cache/ux-recast/visuals/<project>/<task>/`
+  - Override: `UX_RECAST_VISUALS_CACHE`
+- **Tracked inside the project:**
+  - `ux/<task>/art-direction.md` (run notes, reference ledger, prompt log, selection record, signature-moves table)
+  - Small WebP signature-move crops under `ux/<task>/art-direction/crops/` (`<= ~300 KB` total per task) so Stage 4 Pass B remains verifiable on clean checkouts; no full plates or contact sheets unless explicitly opted in.
+- **Project-local aesthetics:** Visual identity never travels across projects; only the `explore-visuals` methodology travels.
 
-1. Run the `explore-visuals` method manually on **Renewed** across the three directions (*Natural history museum*, *Luxury editorial*, *Lapidary workshop*), with at least one direction generated blind to the existing site and all three incorporating the rough-to-polished interaction.
-2. Document retrieved model-prompting findings (GPT Image 2.6 and/or Nano Banana 3), reference roles, generated candidates, blind selection outcome, `DESIGN.md` extraction, and a fidelity review comparing rendered browser screenshots against the chosen concept.
-3. Record observed failure modes (for example, font matching, text hallucination, mobile collapse drift, or over-ornamentation) in `docs/evidence/explore-visuals-pilot.md`.
+## Phase A pilot protocol (Renewed first)
 
-### Phase B — Portable skill, schema, and `skills sync` integration
+Pre-register the experiment using the already-shipped `ux-recast/comparison@2` (`kind: "method"`) with `criteria.frozen_at` recorded before either arm runs.
 
-1. Author `skills/explore-visuals/SKILL.md` (with `agents/openai.yaml` and concise reference/prompt-brief templates) and link it from `skills/improve-ux/SKILL.md` (Stage 3A/3B) and `docs/playbook-improve-ux.md`.
-2. Add a closed metadata schema `art-direction@1` (`schemas/art-direction.schema.json`) recording model family, prompting-guide cache timestamp, reference-role manifest, unanchored flag per direction, prompt digests, selection verdict, and rejection reasons.
-3. Add `explore-visuals` to the `skills sync` (`#7`) allowlist (`scripts/sync_skill_data.py`, `src/ux_recast/skills.py`, and `ux-recast doctor`) so `ux-recast skills sync --scope user|project` installs all three skills (`improve-ux`, `explore-interactions`, `explore-visuals`) together.
+- **Arms:**
+  - **Arm I (image-first):** Full Stage 3A–3C workflow within the frame budget (5 pre-selection + at most 3 development + 1 reserve).
+  - **Arm C (code-first control):** Existing Stage 3. Never sees Stage 3A concepts.
+- **Shared controls across both arms:** Accepted rough-to-polished flow and `## Visual brief`, same reference ledger, same starting specimen assets, **same standalone-asset allowance** (every generated asset logged per arm for attribution so bespoke imagery does not confound art direction), same stack and coding model, same total time ceiling (including research), and one repair batch. If a `3A → 2` back-edge revises the flow, both arms receive the revised flow before building.
+- **Blind evaluation on built software:** Run both built arms on the **held-out unseen specimen** at desktop and `375 px` through the scripted sequence: rough, mid, polished, reverse, reset, keyboard-only, reduced motion. Present randomized, unlabeled built sequences to a judge uninvolved in concept selection; record **craft** and **task clarity** separately (ties allowed). Verify contrast, `>= 44 px` targets, focus, `#6` checks, landmark registration across rough → polished on the same stone, and `375 px` stone + control co-visibility independently against requirements.
+- **Decision signals:**
+  - **PASS** (proceed to Phase B skill-only trial for creative scope): Arm I wins on craft, loses no task clarity, preserves every defining move (`preserved` or `planned-correction`), has zero behavioral or accessibility regressions vs Arm C or requirements, and stays within the frame budget and time ceiling.
+  - **ADJUST:** Pass B shows a defining move lost to `unintended-drift`. Make one Stage 3B translation revision and retest on a fresh specimen/screen; do not add generation machinery.
+  - **DROP** (keep code-first Stage 3): Faithful tie or loss on craft, failed ADJUST retry, or Arm I requires more than one repair batch due to regressions.
+  - **INCONCLUSIVE:** Missing crops, judge verdict, or effort log—never counts as a pass.
+- **Transfer test (only after a Renewed PASS):** Run the same two-arm protocol on **Dias** (`Trails → Board → ← TRAILS` with live row insertion), verifying identity, keyboard focus, and retained filter separately. A loss sets utilitarian apps to skip-by-default while preserving creative scope; a win keeps utilitarian apps opt-in.
+- **Deliverable:** `docs/evidence/explore-visuals-pilot.md` recording run notes, reference ledger, frame log, selection, signature-moves table, Pass A and Pass B results, judge verdicts, effort, and observed failure modes.
 
-### Phase C — Comparison viewer & prompting-guide cache helpers
+## Contingent follow-on phases
 
-1. Extend `ux-recast compare` to support a **Target Direction vs Built Screen** visual-fidelity view mode alongside **Before vs After** (annotating intentional accessibility deviations separately from visual drift).
-2. Add a lightweight local guide cache helper (`ux-recast visuals guide show|update <model-family>`) storing user-level model prompting notes under `~/.config/ux-recast/image-guides/` with staleness reporting in `ux-recast doctor`.
+- **Phase B (only after a Phase A PASS):** Add `skills/explore-visuals/SKILL.md`, `agents/openai.yaml`, templates (visual brief, reference ledger, signature-moves table), links from `skills/improve-ux/SKILL.md` and `docs/playbook-improve-ux.md`, and add `explore-visuals` to `skills sync` (`#7`) and `doctor`.
+- **Phase C (only after repeated unmet need is demonstrated):** Add a lean `art-direction@1` schema covering only fields actually consumed, a `ux-recast compare` target-vs-built crop view, and (if repeated research cost is proven) a model-ID + contradiction-triggered prompting guide cache.
 
-## Open questions to resolve during Phase A
+## Open human tradeoffs to settle before Phase A
 
-1. **Image backend invocation:** Should `explore-visuals` stay strictly backend-agnostic via whatever image tool the host agent already has (Antigravity `image-generator`, Claude/MCP image tools, `lugos.media`, or manual upload), or also expose an optional adapter wrapper in `ux-recast`?
-2. **Thumbnail retention:** What is the smallest durable visual artifact worth keeping alongside `.ux-recast/visuals/<task>/art-direction.json` (for example, one compact WebP contact sheet per cycle vs pure cache/UTP references)?
-3. **Freshness threshold for model guides:** How quickly do GPT Image / Nano Banana prompting best practices drift—should cached guides warn at 30 days or tie staleness to model version strings?
+1. **Operator selection time:** Image-first adds human-in-the-loop selection time that code-first does not; excluding it biases the pilot toward Arm I. *Recommendation:* count it inside the time ceiling and also report it separately.
+2. **Standalone asset allowance:** Allowing both arms to generate standalone non-UI assets (logged per arm for attribution) is realistic and avoids handicapping `real-asset` moves (*recommended*). Disallowing both is a purer test of art direction alone, but handicaps raster-dependent moves.
+3. **Crop retention:** Committing `~300 KB` of WebP signature-move crops under `ux/<task>/art-direction/crops/` keeps Pass B verifiable on clean checkouts (*recommended*), whereas keeping crops only in `%LOCALAPPDATA%` avoids OneDrive mirror growth at the risk of `unverifiable` fidelity on another host.

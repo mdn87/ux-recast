@@ -19,7 +19,7 @@ Try the [three worked experiments](docs/evidence/interaction-experiments.md) to 
 
 ## Next round (proposed)
 
-- **Visual art direction with image models (`#8`):** Companion skill `explore-visuals` inserting Stage 3A (reference-driven art direction with image generators like GPT Image 2.6 or Nano Banana 3, including an unanchored clean-slate direction) and Stage 3B (`DESIGN.md` token/component translation) ahead of implementation and visual fidelity evaluation. See [explore-visuals.md](docs/plans/explore-visuals.md).
+- **Visual art direction with image models (`#8`):** Roundtable-revised proposal for companion skill `explore-visuals` (Stages 3A–3C): 5-frame pre-selection funnel with unanchored creative directions, frozen signature-moves translation table, two-pass blind usability + paired-crop fidelity evaluation, out-of-repo raw render storage, and a controlled Image-first vs Code-first Phase A pilot on Renewed before any CLI/skill additions. See [explore-visuals.md](docs/plans/explore-visuals.md).
 
 ## Start here
 
