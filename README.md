@@ -26,13 +26,13 @@ Current verified coverage (statuses: `verified-pilot`, `verified-fixture`, `cont
 | Surface | Method / walkthrough | Capture | Compare (`--moments`) | Docs trace (`source-literal` / `measure`) | `#6` focus checks | Tap-to-target |
 | --- | --- | --- | --- | --- | --- | --- |
 | `web` | `verified-pilot` | `verified-pilot` | `verified-pilot` | `verified-pilot` | `verified-fixture` | `verified-fixture` |
-| `cli` | `verified-pilot` ([P1](docs/evidence/cli-dogfood-2026-12-22.md)) | `verified-pilot` (`capture cli`) | `verified-fixture` (`cli-triage`) | `not-applicable` | `not-applicable` | `not-applicable` |
-| `tui` | `verified-fixture` (`tui-queue`) | `verified-fixture` (`tui-screen`) | `verified-fixture` (`cursor`/`marks`) | `verified-fixture` (`cells`/`cols`/`rows`) | `verified-fixture` (3-trial replay) | `not-applicable` |
-| `desktop` | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md)) | `contract-only` (recipes; P2 reused kiosk harness) | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md)) | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md)) | `contract-only` | `not-applicable` |
+| `cli` | `verified-pilot` ([P1](docs/evidence/cli-dogfood-2026-12-22.md)) | `verified-pilot` (`capture cli`) | `verified-pilot` ([P1](docs/evidence/cli-dogfood-2026-12-22.md)) | `not-applicable` | `not-applicable` | `not-applicable` |
+| `tui` | `verified-pilot` ([P3](docs/evidence/tui-pilot-2026-12-22.md)) | `verified-pilot` ([P3](docs/evidence/tui-pilot-2026-12-22.md) `tmux`) | `verified-pilot` ([P3](docs/evidence/tui-pilot-2026-12-22.md) `cursor`/`marks`) | `verified-fixture` (`cells`/`cols`/`rows`) | `verified-fixture` (3-trial replay) | `not-applicable` |
+| `desktop` | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md), [P2b native](docs/evidence/desktop-native-capture-pilot-2026-12-22.md)) | `verified-pilot` ([P2b](docs/evidence/desktop-native-capture-pilot-2026-12-22.md) `remotedesk` + UIA) | `verified-pilot` ([P2](docs/evidence/teallach-pilot-2026-12-22.md), [P2b](docs/evidence/desktop-native-capture-pilot-2026-12-22.md)) | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md)) | `contract-only` | `not-applicable` |
 | `mobile` | `contract-only` (deferred v1 per H2) | `contract-only` (recipes) | `contract-only` | `verified-fixture` (`pt`/`dp`/`sp`) | `contract-only` | `not-applicable` |
 | `custom` | `contract-only` | `contract-only` | `contract-only` | `contract-only` | `contract-only` | `not-applicable` |
 
-Remaining Phase 4 pilots before claiming universal pilot coverage: native/non-webview `desktop` capture (`remotedesk` / UIA / AX), **P3** (real interactive TUI pilot), and any future **mobile** simulator/device pilot.
+Remaining gaps before claiming universal pilot coverage: `desktop` `#6` focus observer checks (`contract-only`), `custom` surface pilot (`contract-only`), and any future **mobile** simulator/device pilot (explicitly deferred to `contract-only` for v1 per H2).
 
 ## Next round (proposed)
 
