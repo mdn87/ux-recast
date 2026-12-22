@@ -71,7 +71,10 @@ def prepare(project, request_path, *, measurement_path=None):
     measurement = None
     if measurement_path:
         measurement = json.loads(Path(measurement_path).read_text(encoding="utf-8"))
-        if measurement.get("schema") != "ux-recast/measurement@1":
+        if measurement.get("schema") == "ux-recast/measurement@2":
+            from ux_recast.evidence.command_measure import validate_measurement_v2
+            validate_measurement_v2(measurement)
+        elif measurement.get("schema") != "ux-recast/measurement@1":
             raise ValueError("a measurement is the output of 'ux-recast document measure'")
     outputs = dict(request["outputs"])
     packet = {"schema": PACKET_SCHEMA, "request_kind": "documentation", "id": packet_id, "request": request,
@@ -105,9 +108,10 @@ def prompt(packet):
         lines.append(f"- No motion presentation: {packet['motion']}.")
     lines += ["", "Rules the returned files are validated against:",
               "- Never invent a value. Anything the inputs do not establish is `[TBD]` (C-41).",
-              "- Every value names its unit and its source: `token`, `css-literal`, `accepted` (file, line, revision, and the "
-              "line's text with `{}` where the value sits), `rendered` (part, property, engine, viewport, device pixel ratio, "
-              "tolerance, revision; copy these from the measurement below), or `proposed` (the proposal).",
+              "- Every value names its unit and its source: `token`, `css-literal`, `source-literal` (file, line, revision, full-line "
+              "`template` with `{}` numeric slot, plus `unit_basis` when unit is not written after `{}`), `accepted` (file, line, "
+              "revision, and the line's text with `{}` where the value sits), `rendered` (web: part, property, engine, viewport, "
+              "device pixel ratio, tolerance, revision; non-web: driver `command`, optional scale), or `proposed` (the proposal).",
               "- Derived values carry a formula over codes and its result.",
               "- The drawing shows codes, never numbers; its geometry may be formulas over codes. Line work is monochrome.",
               "- Approved inputs are authoritative; a `reference` input is inspiration and never overrides them (C-39).",
@@ -117,10 +121,18 @@ def prompt(packet):
         lines.append(f"- `{item['path']}` · {item['role']} · {item['authority']} · {item['revision'] or 'untracked'}"
                      + (" · modified in the working tree" if item["modified"] else "") + f" · sha256 {item['sha256'][:12]}")
     if packet.get("measurement"):
-        conditions = packet["measurement"]["conditions"]
-        lines += ["", f"Measurement: {conditions['engine']} at {conditions['viewport']} @{conditions['device_pixel_ratio']}x, "
-                      f"revision {conditions['revision']}, font used {conditions['font_used']}.", "", "```json",
-                  json.dumps(packet["measurement"]["values"], indent=1), "```"]
+        m = packet["measurement"]
+        conditions = m["conditions"]
+        if m.get("schema") == "ux-recast/measurement@2":
+            drv = conditions["driver"]
+            scale_s = f" @{conditions['scale']}x" if conditions.get("scale") is not None else ""
+            lines += ["", f"Measurement ({conditions['surface']}): {drv['name']} {drv['version']} at {conditions['geometry']}{scale_s}, "
+                          f"state {conditions['state']}, revision {conditions['revision']}.", "", "```json",
+                      json.dumps(m["values"], indent=1), "```"]
+        else:
+            lines += ["", f"Measurement: {conditions['engine']} at {conditions['viewport']} @{conditions['device_pixel_ratio']}x, "
+                          f"revision {conditions['revision']}, font used {conditions['font_used']}.", "", "```json",
+                      json.dumps(m["values"], indent=1), "```"]
     if "guide" in wants:
         lines += ["", "Guide template:", "", "````markdown", guide.template().rstrip(), "````"]
     return "\n".join(lines) + "\n"

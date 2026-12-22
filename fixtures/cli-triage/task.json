@@ -1,0 +1,22 @@
+{
+  "flow": "cli-triage",
+  "goal": "List urgent pending items from the queue in a piped script and recover cleanly from an invalid filter",
+  "starting_conditions": "An operator has the triage CLI installed and runs commands in a non-interactive 80-column shell with NO_COLOR=1",
+  "expected_outcome": "Urgent items print cleanly to stdout without control characters or hanging, and invalid input exits non-zero with an actionable stderr hint",
+  "device_input": "Non-interactive terminal pipe (COLUMNS=80, NO_COLOR=1, stdin closed)",
+  "source": "Phase 1 CLI fixture rationale UXR_RATIONALE_SENTINEL_CLI_9",
+  "assumptions": [
+    "Fixture uses a fixed 3-item synthetic queue UXR_ASSUMPTION_SENTINEL_CLI_9"
+  ],
+  "internal_notes": "Should never leak into walkthrough handoff UXR_EXTRA_TASK_SENTINEL_CLI_9",
+  "ux_context": {
+    "surface": "cli",
+    "target": "piped happy path (COLUMNS=80, NO_COLOR=1, isatty=false)",
+    "stress": "invalid input and recovery (malformed priority + closed stdin)"
+  },
+  "acceptance": [
+    "Piped list output contains no carriage-return spinners or ANSI escape codes",
+    "Piped next-item triage finishes promptly without hanging on closed stdin",
+    "Invalid priority exits non-zero, writes an actionable hint to stderr, and prints nothing to stdout"
+  ]
+}

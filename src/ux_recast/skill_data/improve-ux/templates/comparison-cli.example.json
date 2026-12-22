@@ -1,0 +1,83 @@
+{
+  "schema": "ux-recast/comparison@3",
+  "kind": "product",
+  "task": "cli-triage",
+  "baseline": "fixtures/cli-triage/before.py",
+  "candidate": "fixtures/cli-triage/after.py",
+  "criteria": {
+    "frozen_at": "2026-12-22T00:00:00Z",
+    "items": [
+      "Piped happy path produces clean output without control characters or interactive hangs",
+      "Invalid input exits non-zero, writes an actionable hint to stderr, and leaves stdout empty"
+    ]
+  },
+  "conditions": {
+    "content": "Synthetic queue of 3 items (1 invalid priority record) under isolated temp cwd",
+    "surface": "cli",
+    "environments": {
+      "target": "piped happy path (COLUMNS=80, NO_COLOR=1, isatty=false)",
+      "stress": "invalid input and recovery (malformed record + closed stdin)"
+    },
+    "revision_before": "git abc1234",
+    "revision_after": "git def5678",
+    "notes": "Captured via ux-recast capture cli with identical synthetic input."
+  },
+  "before": {
+    "flow": "ux/cli-triage/flows.md#current",
+    "evidence": ["ux/cli-triage/before/transcript.json", "ux/cli-triage/before/happy.txt"]
+  },
+  "after": {
+    "flow": "ux/cli-triage/flows.md#proposed",
+    "evidence": ["ux/cli-triage/after/transcript.json", "ux/cli-triage/after/happy.txt"]
+  },
+  "structural_changes": [
+    {
+      "change": "Replaced opaque single-letter flags with task-oriented subcommands and explicit validation",
+      "reason": "Users could not discover how to filter urgent items without reading source."
+    }
+  ],
+  "improvements": [
+    {
+      "claim": "Invalid input exits non-zero with an actionable stderr hint instead of a raw traceback and exit 0",
+      "evidence_before": "before/invalid.txt: raw ValueError traceback on stderr, exit_code 0",
+      "evidence_after": "after/invalid.txt: actionable error message on stderr, empty stdout, exit_code 2",
+      "kind": "observed"
+    },
+    {
+      "claim": "Piped happy path no longer leaks carriage-return spinner bytes or hangs on closed stdin",
+      "evidence_before": "before/happy.txt: stdout_has_control_bytes=true (\\r spinner); before/piped.txt: timed_out=true",
+      "evidence_after": "after/happy.txt: stdout_has_control_bytes=false; after/piped.txt: exit_code 0",
+      "kind": "observed"
+    }
+  ],
+  "findings_disposition": [
+    {"id": "build-1 F1", "disposition": "addressed", "note": "Removed spinner leakage and fixed exit status."}
+  ],
+  "verification": {
+    "checks": [
+      {"name": "piped_happy_path_clean_stdout", "before": "FAIL", "after": "ok"},
+      {"name": "invalid_input_nonzero_actionable_stderr", "before": "FAIL", "after": "ok"}
+    ],
+    "failure_paths": ["malformed priority flag", "closed stdin pipe without interactive hang"],
+    "walkthrough": ".ux-review/packets/<key>-<run>/findings.json"
+  },
+  "evidence": [
+    "ux/cli-triage/before/transcript.json",
+    "ux/cli-triage/after/transcript.json"
+  ],
+  "assumptions": [
+    "The automated walkthrough is an inspection, not a test with people."
+  ],
+  "limitations": [
+    "Interactive TTY color output was not exercised by the stdlib pipe runner."
+  ],
+  "effort": {
+    "review_passes": 1,
+    "retries": 0,
+    "false_findings": 0,
+    "user_interventions": 0,
+    "wall_time_seconds": 12.0,
+    "basis": "Fixture cycle capture and validation timing only."
+  },
+  "decision": "pending"
+}

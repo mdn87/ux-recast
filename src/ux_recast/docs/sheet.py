@@ -43,10 +43,19 @@ def _source_text(entry):
             text += f' ({entry["token"]})'
         if source == "accepted":
             text += f' ({entry["decision"]})'
+    elif source == "source-literal":
+        text = f'source-literal {entry["file"].rsplit("/", 1)[-1]}:{entry["line"]} @{entry["revision"][:8]}'
+        if entry.get("unit_basis"):
+            text += f' ({entry["unit_basis"]})'
     elif source == "rendered":
-        text = (f'rendered {entry["part"]} {entry["property"]} · {entry["engine"]} · {entry["viewport"]} '
-                f'@{variables.format_number(entry["device_pixel_ratio"])}x ±{variables.format_number(entry["tolerance"])} '
-                f'@{entry["revision"][:8]}')
+        if entry.get("driver") == "command":
+            scale_part = f' @{variables.format_number(entry["scale"])}x' if entry.get("scale") is not None else ""
+            text = (f'rendered {entry["part"]} {entry["property"]} · command · {entry["viewport"]}'
+                    f'{scale_part} ±{variables.format_number(entry["tolerance"])} @{entry["revision"][:8]}')
+        else:
+            text = (f'rendered {entry["part"]} {entry["property"]} · {entry["engine"]} · {entry["viewport"]} '
+                    f'@{variables.format_number(entry["device_pixel_ratio"])}x ±{variables.format_number(entry["tolerance"])} '
+                    f'@{entry["revision"][:8]}')
     else:
         text = f'proposed: {entry["proposal"]}'
     if entry.get("formula"):

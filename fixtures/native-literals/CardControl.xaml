@@ -1,0 +1,7 @@
+<!-- Text-only XAML snippet fixture for ux-recast Phase 2 (#9) -->
+<Border CornerRadius="10" Padding="16" MinHeight="48">
+  <StackPanel Spacing="12" Margin="-2">
+    <TextBlock FontSize="14.5" Text="Item" />
+    <Border Padding="160" />
+  </StackPanel>
+</Border>

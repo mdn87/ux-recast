@@ -49,10 +49,15 @@ IMPROVEMENT_KINDS = {"observed", "judgement"}
 DISPOSITIONS = {"addressed", "deferred", "rejected"}
 COMPARISON_DECISIONS = {"pending", "accepted", "revise", "rejected"}
 COMPARISON_SCHEMA_V2 = "ux-recast/comparison@2"
+COMPARISON_SCHEMA_V3 = "ux-recast/comparison@3"
 COMPARISON_KINDS = {"product", "method"}
 COMPARISON_DECISIONS_V2 = {"accept", "revise", "keep_local", "reject", "insufficient_evidence", "keep_baseline"}
 EFFORT_FIELDS = ("review_passes", "retries", "false_findings", "user_interventions", "wall_time_seconds")
 LESSON_STATUSES = ("candidate", "project", "shared", "rejected", "superseded")
+SURFACES = ("web", "desktop", "mobile", "tui", "cli", "custom")
+SURFACE_SET = set(SURFACES)
+UX_CONTEXT_KEYS = {"surface", "target", "stress", "extra", "note"}
+ENVIRONMENTS_KEYS = {"target", "stress", "extra"}
 
 
 class ContractError(ValueError):
@@ -81,6 +86,48 @@ def _enum(value, allowed, where):
         raise ContractError(where, f"{value!r} not in {sorted(allowed)}")
 
 
+def _validate_environments_block(obj, where, *, allowed_keys):
+    if not isinstance(obj, dict):
+        raise ContractError(where, "expected object")
+    extra_keys = sorted(set(obj.keys()) - allowed_keys)
+    if extra_keys:
+        raise ContractError(f"{where}.{extra_keys[0]}", "unknown key")
+    target = _require(obj, "target", str, where).strip()
+    if not target:
+        raise ContractError(f"{where}.target", "empty")
+    stress = _require(obj, "stress", str, where).strip()
+    if not stress:
+        raise ContractError(f"{where}.stress", "empty")
+    if target == stress:
+        raise ContractError(f"{where}.stress", "must be distinct from target")
+    if "extra" in obj:
+        extras = _require(obj, "extra", list, where)
+        seen = {target, stress}
+        for index, item in enumerate(extras):
+            if not isinstance(item, str) or not item.strip():
+                raise ContractError(f"{where}.extra[{index}]", "expected non-empty string")
+            cleaned = item.strip()
+            if cleaned in seen:
+                raise ContractError(f"{where}.extra[{index}]", "must be distinct from target, stress and earlier extra items")
+            seen.add(cleaned)
+    return obj
+
+
+def validate_ux_context(ctx, where="task.ux_context"):
+    _validate_environments_block(ctx, where, allowed_keys=UX_CONTEXT_KEYS)
+    surface = _require(ctx, "surface", str, where)
+    _enum(surface, SURFACE_SET, f"{where}.surface")
+    if surface == "custom":
+        note = _require(ctx, "note", str, where).strip()
+        if not note:
+            raise ContractError(f"{where}.note", "required non-empty string when surface is custom")
+    elif "note" in ctx:
+        note = _require(ctx, "note", str, where).strip()
+        if not note:
+            raise ContractError(f"{where}.note", "empty")
+    return ctx
+
+
 def validate_task(task, where="task"):
     if not isinstance(task, dict):
         raise ContractError(where, "expected object")
@@ -91,6 +138,8 @@ def validate_task(task, where="task"):
     acceptance = _require(task, "acceptance", list, where)
     if not acceptance or not all(isinstance(a, str) and a.strip() for a in acceptance):
         raise ContractError(f"{where}.acceptance", "must be a non-empty list of non-empty strings")
+    if "ux_context" in task:
+        validate_ux_context(task["ux_context"], f"{where}.ux_context")
     return task
 
 
@@ -245,30 +294,44 @@ def _list_of_objects(obj, field, required, where, *, allow_empty=True):
     return items
 
 
-def validate_comparison(comparison, where="comparison"):
+def validate_comparison(comparison, where="comparison", *, allowed_schemas=None):
     """The before-and-after record that closes a redesign: same content, same conditions, claims separated by kind."""
     if not isinstance(comparison, dict):
         raise ContractError(where, "expected object")
     version = _require(comparison, "schema", str, where)
-    if version not in (COMPARISON_SCHEMA, COMPARISON_SCHEMA_V2):
-        raise ContractError(f"{where}.schema", f"must be {COMPARISON_SCHEMA} or {COMPARISON_SCHEMA_V2}")
-    v2 = version == COMPARISON_SCHEMA_V2
+    allowed = tuple(allowed_schemas) if allowed_schemas is not None else (
+        COMPARISON_SCHEMA, COMPARISON_SCHEMA_V2, COMPARISON_SCHEMA_V3,
+    )
+    if version not in allowed:
+        raise ContractError(f"{where}.schema", f"unsupported comparison schema {version!r}; expected one of {list(allowed)}")
+    v2_plus = version in (COMPARISON_SCHEMA_V2, COMPARISON_SCHEMA_V3)
+    v3 = version == COMPARISON_SCHEMA_V3
     if not _require(comparison, "task", str, where).strip():
         raise ContractError(f"{where}.task", "empty")
     conditions = _require(comparison, "conditions", dict, where)
-    for key in ("content", "viewports", "revision_before", "revision_after"):
+    for key in ("content", "revision_before", "revision_after"):
         if key not in conditions:
             raise ContractError(f"{where}.conditions.{key}", "missing")
-    if not isinstance(conditions["viewports"], list) or not conditions["viewports"]:
-        raise ContractError(f"{where}.conditions.viewports", "expected a non-empty list")
+    if v3:
+        if "viewports" in conditions:
+            raise ContractError(f"{where}.conditions.viewports", "not used in comparison@3; use surface and environments")
+        surface = _require(conditions, "surface", str, f"{where}.conditions")
+        _enum(surface, SURFACE_SET, f"{where}.conditions.surface")
+        env = _require(conditions, "environments", dict, f"{where}.conditions")
+        _validate_environments_block(env, f"{where}.conditions.environments", allowed_keys=ENVIRONMENTS_KEYS)
+    else:
+        if "viewports" not in conditions:
+            raise ContractError(f"{where}.conditions.viewports", "missing")
+        if not isinstance(conditions["viewports"], list) or not conditions["viewports"]:
+            raise ContractError(f"{where}.conditions.viewports", "expected a non-empty list")
     for side in ("before", "after"):
         view = _require(comparison, side, dict, where)
         if not _require(view, "flow", str, f"{where}.{side}").strip():
             raise ContractError(f"{where}.{side}.flow", "empty")
         _require(view, "evidence", list, f"{where}.{side}")
     _list_of_objects(comparison, "structural_changes", ("change", "reason"), where)
-    # Keeping the baseline is a valid result (C-58), so a v2 record that does not adopt the candidate may claim nothing.
-    claims_optional = v2 and comparison.get("decision") in {"pending", "keep_baseline", "reject", "insufficient_evidence"}
+    # Keeping the baseline is a valid result (C-58), so a v2/v3 record that does not adopt the candidate may claim nothing.
+    claims_optional = v2_plus and comparison.get("decision") in {"pending", "keep_baseline", "reject", "insufficient_evidence"}
     for index, item in enumerate(_list_of_objects(comparison, "improvements",
                                                   ("claim", "evidence_before", "evidence_after"), where,
                                                   allow_empty=claims_optional)):
@@ -283,10 +346,10 @@ def validate_comparison(comparison, where="comparison"):
     _require(comparison, "assumptions", list, where)
     if "score" in comparison:
         raise ContractError(f"{where}.score", "a comparison records evidence and a decision, never a score")
-    if v2:
+    if v2_plus:
         _validate_comparison_v2(comparison, where)
     _enum(_require(comparison, "decision", str, where),
-          (COMPARISON_DECISIONS_V2 | {"pending"}) if v2 else COMPARISON_DECISIONS, f"{where}.decision")
+          (COMPARISON_DECISIONS_V2 | {"pending"}) if v2_plus else COMPARISON_DECISIONS, f"{where}.decision")
     if comparison["decision"] != "pending":
         for key in ("decided_by", "decided_at"):
             if not _require(comparison, key, str, where).strip():

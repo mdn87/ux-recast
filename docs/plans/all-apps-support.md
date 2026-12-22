@@ -2,7 +2,7 @@
 
 **Proposal for next improvement round · revised 2026-12-22 after 3-family Autowork debate panel** (Claude Opus, Codex, Gemini Neon; Chair synthesis; see [all-apps-roundtable-2026-12-22.md](../evidence/all-apps-roundtable-2026-12-22.md)). Extend `ux-recast` so its redesign method, fresh-context walkthroughs, evidence capture, comparison viewer, documentation specifications, and behavioral checks work cleanly across **all interactive application surfaces**—not only browser-rendered web apps—while preserving the stdlib-only core ([D-02](../decisions/0002-python-3-11-standard-library-core-optional-extra.md)), cross-OS determinism ([D-10](../decisions/0010-ux-recast-ci-on-github-hosted-linux-windows-manu.md), [D-23](../decisions/0023-macos-covered-in-phase-3.md)), rubric stability ([D-15](../decisions/0015-rubric-and-reviewer-prompt-bytes-are-frozen-thro.md)), and existing Lugos parity.
 
-No implementation code starts before operator sign-off on the two remaining human tradeoffs (Section 7) and completion of the Phase 0 compatibility gate.
+**Status:** Settled by 3-family Autowork debate panel (`ux-recast-all-apps-20261222`) and operator sign-off on H1 and H2 on 2026-12-22; implementation authorized starting with the Phase 0 compatibility gate.
 
 ---
 
@@ -342,14 +342,14 @@ All CI jobs run on **Windows, Linux, and macOS** (D-10, D-23).
 
 ---
 
-## 7. Remaining Human Tradeoffs (2)
+## 7. Settled Operator Decisions (2026-12-22)
 
-Two operator decisions remain before implementation starts:
+Both human tradeoffs surfaced by the roundtable are now settled by operator sign-off:
 
-1. **H1 — Structural walkthrough isolation and `repository_read`:**
-   - New `ux_context` walkthrough packets omit `repository_read` from `request.required_capabilities` so a fresh evaluator cannot inspect repo source. Inspection of `lugos/autowork/src/autowork/campaign/dispatch_contract.py` shows `required_capabilities=()` is already valid in Autowork's dispatch contract, while Lugos `ux-review` tests (`tests/lugos_compat/test_autowork.py`) assert `["repository_read"]` on legacy review packets (which remain unchanged).
-   - **Option (a) (Recommended):** Drop `repository_read` on new `ux_context` walkthrough packets and verify live Lugos Autowork dispatch accepts `required_capabilities: []` (or `["image_input"]`), updating Lugos only if a live route rejects it.
-   - **Option (b):** Keep `repository_read` on all packets, record `isolation: "degraded"` in walkthrough packets, and list that limitation in every comparison.
-2. **H2 — Phase 4 real-app pilot targets and mobile scope:**
-   - Choose which real **desktop app** and which **TUI** will serve as the Phase 4 pilots alongside dogfooding `ux-recast`'s own CLI (`P1`).
-   - Decide whether to fund a real **mobile** simulator/device pilot (Xcode or Android SDK on a Lugos host) now, or ship the first all-apps release with `mobile` honestly marked `contract-only` in the `README.md` matrix (**Recommended** for the first release).
+1. **H1 — Structural walkthrough isolation and `repository_read` (`Option (a)` accepted):**
+   - Drop `repository_read` from `request.required_capabilities` on new `ux_context` walkthrough packets (`[]` for text-only, `["image_input"]` when screenshots are attached), while legacy review packets stay byte-identical (`["repository_read"]`).
+   - Verified in `lugos/autowork/src/autowork/campaign/dispatch_contract.py` that `required_capabilities=()` is already valid in Autowork's dispatch contract. Verify live Lugos dispatch during rollout; if any host runtime still forces repository tools, record `isolation: "degraded"` explicitly.
+2. **H2 — Phase 4 pilot targets and mobile scope (accepted):**
+   - **P1 (CLI):** Dogfood `ux-recast`'s own CLI.
+   - **P2 (Desktop / appliance UI):** Use **Teallach** (`teallach`).
+   - **Mobile:** Ship v1 with `mobile` marked **`contract-only`** in the `README.md` `surface × capability` matrix until a real simulator or device pilot is run.

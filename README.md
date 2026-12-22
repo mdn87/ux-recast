@@ -17,10 +17,26 @@ Try the [three worked experiments](docs/evidence/interaction-experiments.md) to 
 - **Install both skills without a checkout:** Run `ux-recast skills sync --scope user` (or `--scope project` at a Git repo root) to copy self-contained `improve-ux` and `explore-interactions` skills into Codex, Antigravity and Claude Code, `ux-recast doctor --json` to verify files and check for shadowing, and `ux-recast skills tool <coverage|reference> -- ...` to run the bundled helpers from any working directory. See [skills-sync.md](docs/plans/skills-sync.md).
 - **Cross-project behavioral checks:** Validate closed `check@1` definitions with `ux-recast validate check FILE`, match active checks by role with `ux-recast lessons match --roles list,item,detail,return`, and run two-project trial/qualification with `ux-recast lessons trial` and `ux-recast lessons qualify` (backed by `ux_recast.evidence.focus_probe` and `evidence_archive.record_check`). See [cross-project-checks.md](docs/plans/cross-project-checks.md) and the [Dias Phase A focus spike](docs/evidence/dias-phase-a-focus-spike-2026-12-17.md).
 
+## Multi-surface coverage (`#9`)
+
+`ux-recast` core stays Python 3.11+ standard-library only ([D-02](docs/decisions/0002-python-3-11-standard-library-core-optional-extra.md)) and supports tasks across `web`, `desktop`, `mobile`, `tui`, `cli`, and `custom` surfaces via `task.json` `ux_context`, `ux-recast/comparison@3`, workspace-hashed `transcripts`, stdlib `ux-recast capture cli`, `source-literal` + `--driver command` (`measurement@2`) with hardened `trace.sensitivity`, and archived 3-trial raw replay for non-web `#6` focus checks. See [all-apps-support.md](docs/plans/all-apps-support.md) and [surfaces.md](skills/improve-ux/references/surfaces.md).
+
+Current verified coverage (statuses: `verified-pilot`, `verified-fixture`, `contract-only`, `not-applicable`):
+
+| Surface | Method / walkthrough | Capture | Compare (`--moments`) | Docs trace (`source-literal` / `measure`) | `#6` focus checks | Tap-to-target |
+| --- | --- | --- | --- | --- | --- | --- |
+| `web` | `verified-pilot` | `verified-pilot` | `verified-pilot` | `verified-pilot` | `verified-fixture` | `verified-fixture` |
+| `cli` | `verified-pilot` ([P1](docs/evidence/cli-dogfood-2026-12-22.md)) | `verified-pilot` (`capture cli`) | `verified-fixture` (`cli-triage`) | `not-applicable` | `not-applicable` | `not-applicable` |
+| `tui` | `verified-fixture` (`tui-queue`) | `verified-fixture` (`tui-screen`) | `verified-fixture` (`cursor`/`marks`) | `verified-fixture` (`cells`/`cols`/`rows`) | `verified-fixture` (3-trial replay) | `not-applicable` |
+| `desktop` | `contract-only` (pending Teallach P2) | `contract-only` (recipes) | `contract-only` | `verified-fixture` (`native-literals`) | `contract-only` | `not-applicable` |
+| `mobile` | `contract-only` (deferred v1 per H2) | `contract-only` (recipes) | `contract-only` | `verified-fixture` (`pt`/`dp`/`sp`) | `contract-only` | `not-applicable` |
+| `custom` | `contract-only` | `contract-only` | `contract-only` | `contract-only` | `contract-only` | `not-applicable` |
+
+Remaining Phase 4 pilots before claiming universal pilot coverage: **P2** (`desktop` / appliance UI pilot on Teallach), **P3** (real interactive TUI pilot), and any future funded **mobile** simulator/device pilot.
+
 ## Next round (proposed)
 
 - **Visual art direction with image models (`#8`):** Roundtable-revised proposal for companion skill `explore-visuals` (Stages 3A–3C): 5-frame pre-selection funnel with unanchored creative directions, frozen signature-moves translation table, two-pass blind usability + paired-crop fidelity evaluation, out-of-repo raw render storage, and a controlled Image-first vs Code-first Phase A pilot on Renewed before any CLI/skill additions. See [explore-visuals.md](docs/plans/explore-visuals.md).
-- **Universal app support (`#9`):** Roundtable-settled plan to extend `ux-recast` across `web`, `desktop`, `mobile`, `tui`, `cli`, and `custom` surfaces while keeping core stdlib-only: `ux_context` on tasks, `comparison@3`, workspace-hashed `transcripts`, stdlib `ux-recast capture cli`, structural walkthrough isolation, `source-literal` + hardened `trace.sensitivity` + explicit `--driver command` measurers, replay-verified non-web `#6` focus checks, a Phase 0 compatibility gate, and an honest `surface × capability` matrix. See [all-apps-support.md](docs/plans/all-apps-support.md) and the [roundtable record](docs/evidence/all-apps-roundtable-2026-12-22.md).
 
 ## Start here
 

@@ -20,6 +20,6 @@ Base size, steps and weights.
 
 The words the interface uses for each state, and the words it avoids.
 
-## Layout rhythm
+## Layout rhythm and surface conventions
 
-Spacing, widths and touch-target sizes.
+Spacing, widths or grid dimensions, target sizes (`px` / `pt` / `dp` / terminal `cells`), and non-colour focus or stream conventions for this surface.

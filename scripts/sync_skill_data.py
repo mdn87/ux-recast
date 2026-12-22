@@ -37,6 +37,7 @@ def _extract_redesign_references(text: str) -> str:
 def _adapt_improve_ux(text: str) -> str:
     text = text.replace("`docs/playbook-improve-ux.md`", "`references/playbook-improve-ux.md`")
     text = text.replace("`docs/REFERENCES.md`", "`references/redesign-references.md`")
+    text = text.replace("`skills/improve-ux/references/surfaces.md`", "`references/surfaces.md`")
     return text
 
 
@@ -45,6 +46,7 @@ def _adapt_playbook(text: str) -> str:
         ("](plans/redesign-first.md)", f"]({GITHUB_BASE}plans/redesign-first.md)"),
         ("](evidence/interaction-experiments.md)", f"]({GITHUB_BASE}evidence/interaction-experiments.md)"),
         ("](../skills/improve-ux/SKILL.md)", "](../SKILL.md)"),
+        ("](../skills/improve-ux/references/surfaces.md)", "](surfaces.md)"),
         ("](../skills/explore-interactions/SKILL.md)", "](../../explore-interactions/SKILL.md)"),
         ("](../skills/explore-interactions/references/tools.md)", "](../../explore-interactions/references/tools.md)"),
         ("](REFERENCES.md#redesign-method-references)", "](redesign-references.md)"),
@@ -87,8 +89,10 @@ def expected_files(root: Path = ROOT) -> dict[str, bytes]:
         "improve-ux/SKILL.md": improve_md.encode("utf-8"),
         "improve-ux/references/playbook-improve-ux.md": playbook_md.encode("utf-8"),
         "improve-ux/references/redesign-references.md": refs_md.encode("utf-8"),
+        "improve-ux/references/surfaces.md": _lf(root / "skills/improve-ux/references/surfaces.md"),
         "improve-ux/templates/brief.md": _lf(root / "templates/brief.md"),
         "improve-ux/templates/comparison.example.json": _lf(root / "templates/comparison.example.json"),
+        "improve-ux/templates/comparison-cli.example.json": _lf(root / "templates/comparison-cli.example.json"),
         "improve-ux/templates/flows.md": _lf(root / "templates/flows.md"),
         "tools/assets/coverage.html": _lf(root / "skills/explore-interactions/assets/coverage.html"),
         "tools/scripts/coverage_sketch.py": _lf(root / "skills/explore-interactions/scripts/coverage_sketch.py"),

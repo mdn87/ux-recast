@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/mdn87/ux-recast/schemas/comparison.schema.json",
-  "title": "ux-recast comparison record (ux-recast/comparison@1 and @2)",
-  "description": "The before-and-after record that closes a redesign of one task: the same content under the same conditions, the structural changes explained, each improvement claimed with its evidence and labelled observed or judgement, what became of the findings, the verification run, the assumptions that remain, and a person's decision. A numerical score is not permitted; evidence and a decision are the record. Version 2 adds the Improvement Loop fields: the kind of comparison (product or method), the baseline and candidate, the criteria frozen before it started, the evidence cited, its limitations, the effort spent, and a decision from six values; keeping the baseline is a valid result (concept C-55, C-58, C-60).",
+  "title": "ux-recast comparison record (ux-recast/comparison@1, @2, and @3)",
+  "description": "The before-and-after record that closes a redesign of one task: the same content under the same conditions, the structural changes explained, each improvement claimed with its evidence and labelled observed or judgement, what became of the findings, the verification run, the assumptions that remain, and a person's decision. A numerical score is not permitted; evidence and a decision are the record. Version 2 adds the Improvement Loop fields (concept C-55, C-58, C-60). Version 3 inherits @2 and replaces conditions.viewports with conditions.surface and conditions.environments for non-web and multi-surface apps (#9).",
   "type": "object",
   "required": [
     "schema",
@@ -21,7 +21,8 @@
     "schema": {
       "enum": [
         "ux-recast/comparison@1",
-        "ux-recast/comparison@2"
+        "ux-recast/comparison@2",
+        "ux-recast/comparison@3"
       ]
     },
     "task": {
@@ -33,7 +34,6 @@
       "type": "object",
       "required": [
         "content",
-        "viewports",
         "revision_before",
         "revision_after"
       ],
@@ -48,6 +48,44 @@
           "items": {
             "type": "string"
           }
+        },
+        "surface": {
+          "enum": [
+            "web",
+            "desktop",
+            "mobile",
+            "tui",
+            "cli",
+            "custom"
+          ],
+          "description": "@3. The interaction surface experienced by the person."
+        },
+        "environments": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "target",
+            "stress"
+          ],
+          "properties": {
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stress": {
+              "type": "string",
+              "minLength": 1
+            },
+            "extra": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "description": "@3. Target, stress, and optional extra operating conditions exercised on both sides."
         },
         "revision_before": {
           "type": "string"
@@ -357,7 +395,31 @@
       "if": {
         "properties": {
           "schema": {
-            "const": "ux-recast/comparison@2"
+            "enum": [
+              "ux-recast/comparison@1",
+              "ux-recast/comparison@2"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "conditions": {
+            "required": [
+              "viewports"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "enum": [
+              "ux-recast/comparison@2",
+              "ux-recast/comparison@3"
+            ]
           }
         }
       },
@@ -390,7 +452,34 @@
       "if": {
         "properties": {
           "schema": {
-            "const": "ux-recast/comparison@2"
+            "const": "ux-recast/comparison@3"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "conditions": {
+            "required": [
+              "surface",
+              "environments"
+            ],
+            "not": {
+              "required": [
+                "viewports"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "enum": [
+              "ux-recast/comparison@2",
+              "ux-recast/comparison@3"
+            ]
           },
           "decision": {
             "enum": [

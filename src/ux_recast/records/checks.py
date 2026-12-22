@@ -13,7 +13,11 @@ from pathlib import Path
 import re
 
 from ux_recast.contracts import canonical_check_bytes, check_digest, validate_check
-from ux_recast.evidence.focus_probe import evaluate_focus_return, run_predicate_challenge
+from ux_recast.evidence.focus_probe import (
+    evaluate_focus_return,
+    replay_non_web_observer_trials,
+    run_predicate_challenge,
+)
 from ux_recast.records import comparisons, decisions, lessons
 
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -191,6 +195,45 @@ def _check_linked_decisions(root: Path, outcome: dict) -> None:
             raise ValueError(f"{root}: linked decision {dec_id!r} prevents sharing")
 
 
+def _load_archived_json(root: Path, archive_dir: Path, rel_path: str, label: str) -> dict:
+    if not isinstance(rel_path, str) or not rel_path.strip():
+        raise ValueError(f"{root}: missing {label} path")
+    archived = (archive_dir / "cited" / rel_path).resolve()
+    if not archived.is_relative_to(archive_dir) or not archived.is_file():
+        raise ValueError(f"{root}: {label} {rel_path!r} is not present in archived evidence")
+    return json.loads(archived.read_text(encoding="utf-8"))
+
+
+def _verify_non_web_observer_trials(root: Path, archive_dir: Path, outcome_id: str, check_meta: dict) -> dict | None:
+    """For non-web outcomes, replay archived raw 3-trial observer evidence; never trust adapter booleans."""
+    surface = check_meta.get("surface", "web")
+    if surface == "cli":
+        raise ValueError(f"{root}: outcome {outcome_id} surface 'cli' is not_applicable for focus qualification")
+    if surface == "web":
+        return None
+    toolkit = check_meta.get("toolkit")
+    build_sha = check_meta.get("observer_build_sha256")
+    trials_rel = check_meta.get("observer_trials")
+    if not isinstance(toolkit, str) or not toolkit.strip():
+        raise ValueError(f"{root}: non-web outcome {outcome_id} missing check.toolkit")
+    if not isinstance(build_sha, str) or not HEX64.match(build_sha):
+        raise ValueError(f"{root}: non-web outcome {outcome_id} missing valid check.observer_build_sha256")
+    if not isinstance(trials_rel, str) or not trials_rel.strip():
+        raise ValueError(
+            f"{root}: non-web outcome {outcome_id} lacks archived check.observer_trials (capped at advisory)"
+        )
+    raw_trials = _load_archived_json(root, archive_dir, trials_rel, "check.observer_trials")
+    replayed = replay_non_web_observer_trials(
+        raw_trials,
+        expected_observer_build_sha256=build_sha,
+        expected_toolkit=toolkit,
+    )
+    if not replayed["qualified"]:
+        detail = "; ".join(replayed.get("failures") or [replayed.get("reason", "unqualified")])
+        raise ValueError(f"{root}: non-web observer raw-trial replay failed for {outcome_id}: {detail}")
+    return replayed
+
+
 def _validate_support_outcome(root: Path, outcome_id: str, expected_digest: str | None) -> tuple[dict, str, dict, bool]:
     outcome = _find_outcome(root, outcome_id)
     if outcome.get("result") != "verified":
@@ -214,6 +257,7 @@ def _validate_support_outcome(root: Path, outcome_id: str, expected_digest: str 
         raise ValueError(f"{root}: outcome {outcome_id} lacks qualified predicate challenge")
     _check_linked_decisions(root, outcome)
     archive_dir = _verify_archived_manifest(root, outcome)
+    _verify_non_web_observer_trials(root, archive_dir, outcome_id, check_meta)
     trace = _load_archived_trace(root, archive_dir, outcome)
     # Replay trusted predicate challenge & recorded trace.
     replay_challenge = run_predicate_challenge()
@@ -243,6 +287,8 @@ def _validate_support_outcome(root: Path, outcome_id: str, expected_digest: str 
         if prior_meta.get("digest") != digest or prior_meta.get("result") != "fail":
             raise ValueError(f"{root}: prior_failure_outcome {prior_id} must be a 'fail' outcome for digest {digest}")
         prior_archive = _verify_archived_manifest(root, prior)
+        # Replay non-web raw trials in the prior-failure branch too (#9).
+        _verify_non_web_observer_trials(root, prior_archive, prior_id, prior_meta)
         prior_trace = _load_archived_trace(root, prior_archive, prior)
         if evaluate_focus_return(prior_trace)["result"] != "fail":
             raise ValueError(f"{root}: prior_failure_outcome {prior_id} trace did not replay as 'fail'")

@@ -53,7 +53,7 @@ def prepare(project, session, run_id, evidence_path, *, config=None, mode="revie
             "confidence_reason": "<why>",
             "proposed_correction": "<concrete change>",
             "verification": "<how to check it against the original outcome>",
-            "element": "<selector or data-* reference, optional>",
+            "element": "<element reference: selector, accessibility/automation id, widget path, step id, stream, or command/flag; optional>",
             "kind": "design | implementation",
         }],
         "remaining_uncertainty": "<what the reviewer could not assess>",

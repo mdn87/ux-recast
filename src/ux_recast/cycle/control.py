@@ -115,6 +115,9 @@ def check_task(task, selected):
     if not isinstance(task.get("acceptance"), list) or not task["acceptance"] or not all(
             isinstance(item, str) and item.strip() for item in task["acceptance"]):
         raise ValueError("Task requires explicit outcome acceptance criteria")
+    if "ux_context" in task:
+        from ux_recast.contracts import validate_ux_context
+        validate_ux_context(task["ux_context"], "task.ux_context")
     if task["flow"] not in selected:
         raise ValueError("Task flow is not in the affected enabled scope")
 

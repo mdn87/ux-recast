@@ -26,7 +26,7 @@ def test_skill_data_matches_canonical_sources_and_links_resolve():
     assert proc.returncode == 0, proc.stderr + proc.stdout
     bundle = skills.load_bundle()
     assert bundle["tool_format"] == 1
-    assert len(bundle["files"]) == 13
+    assert len(bundle["files"]) == 15
     assert len(bundle["bundle_digest"]) == 64
 
 

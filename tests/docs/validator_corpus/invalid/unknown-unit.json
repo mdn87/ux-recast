@@ -11,7 +11,7 @@
    "code": "S1",
    "name": "gap",
    "value": 10,
-   "unit": "pt",
+   "unit": "mm",
    "literal": "x:{}"
   }
  ],

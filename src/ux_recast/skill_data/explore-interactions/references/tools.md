@@ -32,7 +32,9 @@ ux-recast skills tool reference -- penpot --file flow.penpot
 
 In [Penpot](https://help.penpot.app/user-guide/prototyping-testing/prototyping/), connect boards, choose a flow start, then export the [native v3 archive](https://help.penpot.app/technical-guide/developer/data-model/penpot-file-format/). The reader lists named starts, triggers, actions and destination names. It accepts a ZIP up to 64 MiB, at most 64 MiB of page and manifest JSON and 4 MiB per entry. If a destination appears as `unresolved`, inspect that step. Back and close actions may need no explicit target. Verify the journey in View mode or in the actual prototype, including whether selection and focus survive return. The export alone cannot establish that behavior.
 
-## Does a component improve the decision?
+## Does a component improve the decision? *(web-only registries)*
+
+These component registries (`magicui`, `21st`) are **web-only** (React / Tailwind CSS). For non-web surfaces (`desktop`, `mobile`, `tui`, `cli`, `custom`), record `skipped: surface` and skip them.
 
 ```sh
 ux-recast skills tool reference -- magicui lens --live
@@ -44,7 +46,9 @@ Use [Magic UI Lens](https://magicui.design/docs/components/lens) only as a candi
 
 The reader reports the registry manifest's file names and dependencies. It omits implementation contents. If 21st.dev returns `authentication_required`, only public metadata is available. An authorized local registry JSON also works with `--file` for either provider. Do not claim a rendered comparison until it exists. Check the specific item's origin, license, dependencies and accessibility before adopting any code.
 
-## Does orientation survive a theme change?
+## Does orientation survive a theme change? *(web-only registry)*
+
+`tweakcn` themes target CSS custom properties and are **web-only**. For non-web surfaces, record `skipped: surface` and verify native light/dark/high-contrast or `NO_COLOR` modes instead.
 
 ```sh
 ux-recast skills tool reference -- tweakcn modern-minimal --live

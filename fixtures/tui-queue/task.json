@@ -1,0 +1,19 @@
+{
+  "flow": "tui-queue-return",
+  "goal": "Open a pending queue item, return after a new item arrives at the top, and keep keyboard focus on the item just opened across terminal resize and NO_COLOR",
+  "starting_conditions": "Operator is viewing a filtered pending queue scrolled down to Q-102",
+  "expected_outcome": "Returning from Q-102 keeps real keyboard focus on Q-102 even after Q-099 inserts above it and across 120x36 <-> 80x24 resize",
+  "device_input": "Keyboard-only terminal grid (120x36 color and 80x24 NO_COLOR=1)",
+  "source": "Phase 3 TUI fixture",
+  "assumptions": ["Pure-function virtual grid stands in for a terminal screen buffer"],
+  "ux_context": {
+    "surface": "tui",
+    "target": "120x36, colour",
+    "stress": "80x24 with NO_COLOR=1, including resize between sizes"
+  },
+  "acceptance": [
+    "Key hints stay visible at 80x24 with NO_COLOR=1",
+    "Resizing from 120x36 to 80x24 preserves the focused item",
+    "Returning from detail after an insertion above keeps keyboard focus on the opened item"
+  ]
+}

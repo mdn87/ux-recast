@@ -24,7 +24,7 @@ ux-recast rubric --version
 
 If that fails, install the package from a ux-recast checkout into the environment you run it from (`python -m pip install -e <ux-recast checkout>`); `python -m ux_recast.cli` works where the console script is not on PATH. Read the project's `PRODUCT.md` and `DESIGN.md` if present as the design context; do not modify them unless the redesign is accepted. Install nothing on the project or the machine without a person's go-ahead; the method needs no plugin, hook, MCP server or external design tool.
 
-### Optional Impeccable passes
+### Optional Impeccable passes *(web surfaces only)*
 
 From rubric 2, an ordinary `review` or `packet prepare` selects a complete
 project-local Impeccable skill when one is present. Codex uses
@@ -42,11 +42,12 @@ the named `adapt`, `harden`, and `polish` commands in the same syntax. Apply
 the relevant commands within that one batch. A plan checkpoint limits repairs
 to the proposed plan.
 
-To add detector evidence to an ordinary review, pass `--detect-target` with a
-project file or an HTTP(S) URL to `review` or `packet prepare`. The packet
+To add detector evidence to an ordinary **web** review, pass `--detect-target`
+with a project file or an HTTP(S) URL to `review` or `packet prepare`. The packet
 includes the rule IDs, locations and tool provenance, or an explanation if the
-detector is unavailable. Choose the page whose evidence the reviewer should
-see. The fresh `walkthrough` accepts the task, observations and screenshots
+detector is unavailable. On non-web tasks (`ux_context.surface != "web"`), the
+detector records `skipped: surface` without running web CSS checks. The fresh
+`walkthrough` accepts the task, observations, transcripts and screenshots
 without command or detector hints.
 
 ## 1. Recover the work and the constraints
@@ -55,7 +56,7 @@ Read the implementation, the current screens, process documentation and known co
 
 Derive the organization of the interface from the person's work, not from storage or processing. Mark assumptions `[assumed]`. Ask only when an unresolved fact would substantially change the design.
 
-Write the task contract, `ux/<task>/task.json` (`ux-recast validate task`): the flow id, the goal in the person's words, starting conditions, expected outcome, device and input, source, assumptions, observable acceptance statements. It is the yardstick for everything that follows.
+Write the task contract, `ux/<task>/task.json` (`ux-recast validate task`): the flow id, the goal in the person's words, starting conditions, expected outcome, device and input, source, assumptions, observable acceptance statements, and `ux_context` (`surface`, distinct `target` and `stress`, optional `extra`, and `note` when `surface == "custom"`). Open that surface's row in [surfaces.md](../skills/improve-ux/references/surfaces.md) for its condition pair, capture recipe, and checks. It is the yardstick for everything that follows.
 
 ## 2. Current flow and proposed flow
 
@@ -85,9 +86,9 @@ ux-recast control  --project . --session <s> finish <run> --result remaining --r
 
 Revise the proposed flow for what the walkthrough found. Then stop for a person's acceptance of the direction before building (D-16 where the project has a design standard).
 
-## 3. The complete visual design
+## 3. The complete interface design
 
-Build the proposed flow as a working revision, or as an interactive prototype when the application cannot yet carry it, with realistic content and the states that matter. Work through the primary action and reading order; information grouping and useful density; how navigation, content and actions relate; typography, spacing, colour and component consistency; empty, loading, error and completion states; long content and realistic data volumes.
+Build the proposed flow as a working revision, or as an interactive prototype when the application cannot yet carry it, with realistic content and the states that matter for the target surface: primary action and reading order; information grouping and useful density; how navigation, content and actions relate; typography, spacing, colour and component consistency (for GUI), cell budget, key hints and `NO_COLOR` focus (for TUI), or command grammar, `--help`, `stderr` recovery and clean piped output (for CLI); empty, loading, error and completion states; long content and realistic data volumes.
 
 Two results do not pass: the old layout under a new palette, and a generic dashboard of cards. Where the project has `DESIGN.md`, stay inside it; where it has none, write the reusable decisions that emerge as a `DESIGN.md` seed marked `basis: proposed`.
 
@@ -95,7 +96,7 @@ Reference material for this stage, read as text and adapted: Impeccable's `disti
 
 ## 4. Evaluate without giving the evaluator the answer
 
-Capture the built result through the real task with realistic content: screenshots and per-step observations at 375 px and the target desktop width, every state that matters (`fixtures/contact-request/test_flow.py` is the Playwright pattern). Run the functional verification first (see the lessons below), then bundle `ux/<task>/evidence-after.json` and take an implementation-stage checkpoint in walkthrough mode:
+Capture the built result through the real task with realistic content under both the `target` and `stress` conditions declared in `ux_context`, across every state that matters (see [surfaces.md](../skills/improve-ux/references/surfaces.md) for per-surface recipes: Playwright for web, `ux-recast capture cli` for CLI pipes, external screen/a11y/frame harnesses for desktop, mobile, and TUI). Attach screenshots and/or up to 5 workspace-local UTF-8 `transcripts` (within the 64 KiB expanded evidence cap) in `ux/<task>/evidence-after.json`. Run the functional verification first (see the lessons below), then take an implementation-stage checkpoint in walkthrough mode:
 
 ```bash
 ux-recast control --project . --session <s> checkpoint --id <task>-build --stage implementation --affected <task> --task ux/<task>/task.json --input <changed files...> --origin checkpoint
@@ -103,7 +104,7 @@ ux-recast review  --project . --session <s> --run <run> --evidence ux/<task>/evi
 ux-recast packet  --project . --session <s> --run <run> prompt --out ux/<task>/handoff-after.txt
 ```
 
-Same rule: a fresh context gets the hand-off text and the screenshots only. Record its findings with `findings`, confirm `packet consume` says `current`, then address what it found within the cycle's one repair batch (`control phase <run> repair`, re-checkpoint the repaired files with `--origin repair`, `control phase <run> verify`). Rerun the functional verification: the project's checks, the task's acceptance statements, and the failure and recovery paths (missing data, service unavailable, cancel mid-way, stale state). Finish the run:
+Same rule: a fresh context gets only the hand-off text and listed visual inputs (for `ux_context` tasks, walkthrough packets strip internal `source`/`assumptions` metadata and omit `repository_read`). Record its findings with `findings`, confirm `packet consume` says `current`, then address what it found within the cycle's one repair batch (`control phase <run> repair`, re-checkpoint the repaired files with `--origin repair`, `control phase <run> verify`). Rerun the functional verification across both `target` and `stress` conditions: the project's checks, the task's acceptance statements, and the failure and recovery paths (missing data, service unavailable, cancel mid-way, stale state). Finish the run:
 
 ```bash
 ux-recast control --project . --session <s> finish <run> --result verified|remaining --report ux/<task>/comparison.json
@@ -113,11 +114,11 @@ The walkthrough is an inspection by an automated evaluator, not a test with peop
 
 ## 5. The comparison record
 
-For a self-contained review, run `ux-recast compare comparison.json --out comparison.html` on the saved record. Add `--moments moments.json` to align captures by a shared user goal even when the screens or step counts differ. See the [worked comparison](evidence/interaction-experiments.md). Rendering leaves the decision and evidence unchanged.
+For a self-contained review, run `ux-recast compare comparison.json --out comparison.html` on the saved record. Add `--moments moments.json` to align captures (images, escaped preformatted text transcripts, TUI `cursor`/`marks`, and typed `meta`) by a shared user goal even when the screens or step counts differ. See the [worked comparison](evidence/interaction-experiments.md). Rendering leaves the decision and evidence unchanged.
 
-Write `ux/<task>/comparison.json` (`templates/comparison.example.json`; `ux-recast validate comparison`): the same content and conditions on both sides, references to the two flows, the structural changes with reasons, each improvement with its before and after evidence labelled `observed` or `judgement`, what became of every walkthrough finding, the checks and failure paths run, the assumptions that remain, and `decision: pending`. A person sets the decision, with `decided_by` and `decided_at`. No score; fewer clicks is not the objective.
+Write `ux/<task>/comparison.json` (`templates/comparison.example.json` for legacy viewport `@1`/`@2`, `templates/comparison-cli.example.json` for multi-surface `ux-recast/comparison@3`; `ux-recast validate comparison`): the same content and conditions on both sides, references to the two flows, the structural changes with reasons, each improvement with its before and after evidence labelled `observed` or `judgement`, what became of every walkthrough finding, the checks and failure paths run, the assumptions and limitations that remain (including any unexercised conditional `extra` condition), and `decision: pending`. A person sets the decision, with `decided_by` and `decided_at`. No score; fewer clicks is not the objective.
 
-Deliver: the brief, the flows, the working revision or prototype, comparable before and after views, the comparison record, and the walkthrough findings. State what was observed and what is design judgement.
+Deliver: the brief, the flows, the working revision or prototype, comparable before and after views or transcripts, the comparison record, and the walkthrough findings. State what was observed and what is design judgement.
 
 ## Lessons from the first run
 

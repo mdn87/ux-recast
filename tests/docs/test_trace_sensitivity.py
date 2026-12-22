@@ -31,9 +31,13 @@ class Trace(unittest.TestCase):
     def test_every_seeded_mutation_is_caught(self):
         entries = helpers.entries(self.revision)
         result = trace.sensitivity(entries, 40, reader=self.reader, measurer=self.measurer, seed=7)
+        self.assertTrue(result["passed"], result)
         self.assertGreaterEqual(result["seeded"], 20)
         self.assertEqual(result["missed"], [], result["missed"])
-        self.assertEqual({r["kind"] for r in result["results"]}, {"value", "line", "literal", "formula"})
+        self.assertEqual(
+            {r["kind"] for r in result["results"]},
+            {"value", "line", "literal", "formula", "neighbor-numeric", "unit-swap", "geometry"},
+        )
 
     def test_many_seeds(self):
         entries = helpers.entries(self.revision)

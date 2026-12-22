@@ -114,7 +114,7 @@ class WheelPackageData(unittest.TestCase):
         self.assertGreater(payload["rubric_bytes"], 1000)
         self.assertEqual(payload["schemas"], ["check", "comparison", "documentation", "findings", "lesson", "packet", "receipt", "state", "task"])
         self.assertEqual(payload["starters"], [True, True])
-        self.assertEqual(payload["skill_bundle_files"], 13)
+        self.assertEqual(payload["skill_bundle_files"], 15)
         self.assertEqual(payload["checks_match_builtin"], [])
         self.assertTrue(payload["coverage_tool_ok"])
 

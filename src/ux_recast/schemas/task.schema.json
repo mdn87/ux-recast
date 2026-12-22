@@ -13,7 +13,30 @@
     "acceptance": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "description": "Observable checks; each should be verifiable from evidence."},
     "assumptions": {"type": "array", "items": {"type": "string"}},
     "device_input": {"type": "string", "minLength": 1, "description": "Device class and input mode the flow is judged on, e.g. phone, touch."},
-    "source": {"type": "string", "minLength": 1, "description": "Where the task came from: ticket, conversation, document."}
+    "source": {"type": "string", "minLength": 1, "description": "Where the task came from: ticket, conversation, document."},
+    "ux_context": {
+      "type": "object",
+      "description": "Closed surface and operating-condition contract for multi-surface tasks (#9).",
+      "additionalProperties": false,
+      "required": ["surface", "target", "stress"],
+      "properties": {
+        "surface": {"enum": ["web", "desktop", "mobile", "tui", "cli", "custom"]},
+        "target": {"type": "string", "minLength": 1},
+        "stress": {"type": "string", "minLength": 1},
+        "extra": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "note": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"surface": {"const": "custom"}}},
+          "then": {"required": ["note"]}
+        }
+      ]
+    }
   },
   "additionalProperties": true
 }

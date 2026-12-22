@@ -14,8 +14,8 @@ Verbs mirror the Lugos scripts so a shim can forward argv unchanged:
     ux-recast document render  --spec S.json --out S.html
     ux-recast document check   [--guide G.md] [--sheet S.html ...]
     ux-recast document record  --project P --id ID [--guide G.md] [--sheet S.json ...]
-    ux-recast document measure --url U --parts P.json --property PART.PROP ... --revision REV [--viewport 390x844] [--dpr 3] [--engine chromium] [--ready SEL] --out M.json
-    ux-recast document trace   --sheet S.html|S.json --repo R [--url U] [--parts P.json] [--ready SEL] [--explain E.json] [--sensitivity N]
+    ux-recast document measure (--url U | --driver command --adapter-argv FILE --surface S --state ST --geometry G [--scale N]) --parts P.json --property PART.PROP ... --revision REV [--viewport 390x844] [--dpr 3] [--engine chromium] [--ready SEL] --out M.json
+    ux-recast document trace   --sheet S.html|S.json --repo R [--url U | --driver command --adapter-argv FILE --surface S] [--parts P.json] [--ready SEL] [--explain E.json] [--sensitivity N]
     ux-recast lessons  new     --project P --title T --body-file F
     ux-recast lessons  support --project P --lesson ID --from Q --outcome OUTCOME_ID
     ux-recast lessons  promote --project P --lesson ID [--shared-dir D] [--user-instruction TEXT]
@@ -25,6 +25,7 @@ Verbs mirror the Lugos scripts so a shim can forward argv unchanged:
     ux-recast lessons  qualify --project P --outcome ID --from Q --support ID2 [--install-local] [--catalog DIR]
     ux-recast skills   sync    [--scope project|user] [--project P] [--dry-run] [--update]
     ux-recast skills   tool    <coverage|reference> [-- ARGS...]
+    ux-recast capture  cli     --steps STEPS.json --out DIR [--workspace P]
     ux-recast doctor   [--scope project|user] [--project P] [--strict] [--json]
 
 ``document`` is the documentation request kind (D-07): style guides and component sheets,
@@ -196,8 +197,14 @@ def _document(argv):
     rec.add_argument("--guide", type=Path)
     rec.add_argument("--sheet", type=Path, action="append", default=[])
     meas = verbs.add_parser("measure")
-    meas.add_argument("--url", required=True)
-    meas.add_argument("--parts", type=Path, required=True, help="JSON {part: selector}")
+    meas.add_argument("--driver", choices=["web", "command"], default=None)
+    meas.add_argument("--url", default=None)
+    meas.add_argument("--adapter-argv", type=Path, default=None, help="JSON list of argv strings for --driver command")
+    meas.add_argument("--surface", choices=["web", "desktop", "mobile", "tui", "cli", "custom"], default=None)
+    meas.add_argument("--state", default="default")
+    meas.add_argument("--geometry", default=None, help="geometry string for --driver command, e.g. 1280x800dp or 80x24cells")
+    meas.add_argument("--scale", type=float, default=None)
+    meas.add_argument("--parts", type=Path, required=True, help="JSON {part: selector_or_id}")
     meas.add_argument("--property", action="append", required=True, help="PART.PROPERTY, e.g. row.height")
     meas.add_argument("--revision", required=True)
     meas.add_argument("--viewport", default="390x844")
@@ -208,8 +215,11 @@ def _document(argv):
     tr = verbs.add_parser("trace")
     tr.add_argument("--sheet", type=Path, required=True, help="a rendered sheet (.html) or its spec (.json)")
     tr.add_argument("--repo", type=Path, required=True, help="git repository the source files are read from")
+    tr.add_argument("--driver", choices=["web", "command"], default=None)
     tr.add_argument("--url", help="page to re-measure rendered values on")
-    tr.add_argument("--parts", type=Path, help="JSON {part: selector}; defaults to the sheet's measurement parts")
+    tr.add_argument("--adapter-argv", type=Path, default=None, help="JSON list of argv strings for --driver command")
+    tr.add_argument("--surface", choices=["web", "desktop", "mobile", "tui", "cli", "custom"], default=None)
+    tr.add_argument("--parts", type=Path, help="JSON {part: selector_or_id}; defaults to the sheet's measurement parts")
     tr.add_argument("--ready")
     tr.add_argument("--explain", type=Path, help="JSON {code: reason} for deltas that are explained")
     tr.add_argument("--sensitivity", type=int, default=0, help="also seed N mutations and require every one caught")
@@ -241,27 +251,59 @@ def _document(argv):
         if a.verb == "record":
             return packet.record(a.project, a.id, guide_path=a.guide, sheet_paths=a.sheet)
         if a.verb == "measure":
-            from ux_recast.evidence import measure
             parts = json.loads(a.parts.read_text(encoding="utf-8"))
             props = [tuple(item.split(".", 1)) for item in a.property]
-            width, height = (int(n) for n in a.viewport.split("x"))
-            result = measure.measure(a.url, parts, props, revision=a.revision, viewport=(width, height),
-                                     device_pixel_ratio=a.dpr, engine=a.engine, ready=a.ready)
+            if a.driver == "command" or a.adapter_argv is not None:
+                if a.url is not None:
+                    raise ValueError("--url and --driver command/--adapter-argv are mutually exclusive")
+                if a.adapter_argv is None:
+                    raise ValueError("--driver command requires --adapter-argv FILE")
+                if not a.surface or not a.geometry:
+                    raise ValueError("--driver command requires --surface and --geometry")
+                from ux_recast.evidence import command_measure
+                result = command_measure.measure_command(
+                    a.adapter_argv, parts, props,
+                    surface=a.surface, state=a.state, geometry=a.geometry,
+                    scale=a.scale, revision=a.revision,
+                )
+            else:
+                if not a.url:
+                    raise ValueError("web measurement requires --url (or use --driver command --adapter-argv FILE)")
+                from ux_recast.evidence import measure
+                width, height = (int(n) for n in a.viewport.split("x"))
+                result = measure.measure(a.url, parts, props, revision=a.revision, viewport=(width, height),
+                                         device_pixel_ratio=a.dpr, engine=a.engine, ready=a.ready)
             a.out.parent.mkdir(parents=True, exist_ok=True)
             a.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
             return result
         spec = load_spec(a.sheet)
         setup = spec.get("measurement", {})
         parts = json.loads(a.parts.read_text(encoding="utf-8")) if a.parts else setup.get("parts", {})
-        url = a.url or setup.get("url")
-        measurer = trace.page_measurer(url, parts, ready=a.ready or setup.get("ready")) if url else None
+        if (a.driver == "command" or a.adapter_argv is not None) and a.url:
+            raise ValueError("--url and --driver command/--adapter-argv are mutually exclusive")
+        measurer = None
+        if a.driver == "command" or a.adapter_argv is not None:
+            if a.adapter_argv is None:
+                raise ValueError("--driver command requires --adapter-argv FILE")
+            surface = a.surface or setup.get("surface")
+            if not surface:
+                raise ValueError("--driver command requires --surface (or measurement.surface in the sheet)")
+            measurer = trace.command_measurer(
+                a.adapter_argv,
+                parts,
+                surface=surface,
+                expected_argv_sha256=setup.get("adapter_argv_sha256"),
+            )
+        else:
+            url = a.url or setup.get("url")
+            measurer = trace.page_measurer(url, parts, ready=a.ready or setup.get("ready")) if url else None
         reader = trace.SourceReader(a.repo)
         explanations = json.loads(a.explain.read_text(encoding="utf-8")) if a.explain else None
         report = trace.trace(spec["variables"], reader=reader, measurer=measurer, explanations=explanations)
         if a.sensitivity:
             report["sensitivity"] = trace.sensitivity(spec["variables"], a.sensitivity, reader=reader,
                                                       measurer=measurer, seed=a.seed)
-            report["passed"] = report["passed"] and not report["sensitivity"]["missed"]
+            report["passed"] = report["passed"] and report["sensitivity"]["passed"]
         return report
 
     try:
@@ -333,6 +375,18 @@ def _skills(argv):
     return out["exit_code"]
 
 
+def _capture(argv):
+    from ux_recast.evidence import cli_capture
+    p = argparse.ArgumentParser(prog="ux-recast capture")
+    verbs = p.add_subparsers(dest="verb", required=True)
+    cli_p = verbs.add_parser("cli")
+    cli_p.add_argument("--steps", type=Path, required=True, help="ux-recast/cli-steps@1 JSON file")
+    cli_p.add_argument("--out", type=Path, required=True, help="output directory for transcript.json and <id>.txt")
+    cli_p.add_argument("--workspace", type=Path, default=None, help="optional workspace root to normalize and contain step cwd")
+    a = p.parse_args(argv)
+    return _emit(lambda: cli_capture.capture_cli(a.steps, a.out, workspace=a.workspace))
+
+
 def _doctor(argv):
     from ux_recast import skills
     p = argparse.ArgumentParser(prog="ux-recast doctor")
@@ -352,7 +406,7 @@ def _doctor(argv):
 
 COMMANDS = {"control": _control, "packet": _packet, "review": _review, "findings": _findings, "compare": _compare,
             "rubric": _rubric, "validate": _validate, "lessons": _lessons, "document": _document,
-            "skills": _skills, "doctor": _doctor}
+            "skills": _skills, "capture": _capture, "doctor": _doctor}
 
 
 def main(argv=None):

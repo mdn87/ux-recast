@@ -8,16 +8,17 @@ of six decisions; keeping the baseline is a valid result (C-55, C-58, C-60). A
 Decision or Outcome may cite a comparison by id; the comparison never replaces
 them. Appends share the decision log's lock-and-recover writer.
 """
-from ux_recast.contracts import COMPARISON_SCHEMA_V2, ContractError, validate
+from ux_recast.contracts import COMPARISON_SCHEMA_V2, COMPARISON_SCHEMA_V3, ContractError, validate
 from ux_recast.records import decisions
 
 LOG = "comparisons"
+APPENDABLE_SCHEMAS = (COMPARISON_SCHEMA_V2, COMPARISON_SCHEMA_V3)
 
 
 def append(project, comparison):
-    """Validate a v2 comparison and append it; return it with its assigned ``id`` and ``recorded_at``."""
-    if not isinstance(comparison, dict) or comparison.get("schema") != COMPARISON_SCHEMA_V2:
-        raise ValueError(f"schema: the comparison log takes {COMPARISON_SCHEMA_V2} records")
+    """Validate a v2 or v3 comparison and append it; return it with its assigned ``id`` and ``recorded_at``."""
+    if not isinstance(comparison, dict) or comparison.get("schema") not in APPENDABLE_SCHEMAS:
+        raise ValueError(f"schema: the comparison log takes {COMPARISON_SCHEMA_V2} or {COMPARISON_SCHEMA_V3} records")
     for key in ("id", "recorded_at"):
         if key in comparison:
             raise ValueError(f"{key}: assigned by ux-recast")
