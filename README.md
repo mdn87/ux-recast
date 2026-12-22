@@ -27,7 +27,7 @@ Current verified coverage (statuses: `verified-pilot`, `verified-fixture`, `cont
 | --- | --- | --- | --- | --- | --- | --- |
 | `web` | `verified-pilot` | `verified-pilot` | `verified-pilot` | `verified-pilot` | `verified-fixture` | `verified-fixture` |
 | `cli` | `verified-pilot` ([P1](docs/evidence/cli-dogfood-2026-12-22.md)) | `verified-pilot` (`capture cli`) | `verified-pilot` ([P1](docs/evidence/cli-dogfood-2026-12-22.md)) | `not-applicable` | `not-applicable` | `not-applicable` |
-| `tui` | `verified-fixture` (`tui-queue`) | `verified-fixture` (`tui-screen`) | `verified-fixture` (`cursor`/`marks`) | `verified-fixture` (`cells`/`cols`/`rows`) | `verified-fixture` (3-trial replay) | `not-applicable` |
+| `tui` | `verified-pilot` ([P3](docs/evidence/tui-pilot-2026-12-22.md)) | `verified-pilot` ([P3](docs/evidence/tui-pilot-2026-12-22.md) `tmux`) | `verified-pilot` ([P3](docs/evidence/tui-pilot-2026-12-22.md) `cursor`/`marks`) | `verified-fixture` (`cells`/`cols`/`rows`) | `verified-fixture` (3-trial replay) | `not-applicable` |
 | `desktop` | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md)) | `contract-only` (recipes; P2 reused kiosk harness) | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md)) | `verified-pilot` ([P2 Teallach](docs/evidence/teallach-pilot-2026-12-22.md)) | `contract-only` | `not-applicable` |
 | `mobile` | `contract-only` (deferred v1 per H2) | `contract-only` (recipes) | `contract-only` | `verified-fixture` (`pt`/`dp`/`sp`) | `contract-only` | `not-applicable` |
 | `custom` | `contract-only` | `contract-only` | `contract-only` | `contract-only` | `contract-only` | `not-applicable` |
