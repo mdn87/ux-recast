@@ -20,6 +20,7 @@ Try the [three worked experiments](docs/evidence/interaction-experiments.md) to 
 ## Next round (proposed)
 
 - **Visual art direction with image models (`#8`):** Roundtable-revised proposal for companion skill `explore-visuals` (Stages 3A–3C): 5-frame pre-selection funnel with unanchored creative directions, frozen signature-moves translation table, two-pass blind usability + paired-crop fidelity evaluation, out-of-repo raw render storage, and a controlled Image-first vs Code-first Phase A pilot on Renewed before any CLI/skill additions. See [explore-visuals.md](docs/plans/explore-visuals.md).
+- **Universal app support (`#9`):** Roundtable-settled plan to extend `ux-recast` across `web`, `desktop`, `mobile`, `tui`, `cli`, and `custom` surfaces while keeping core stdlib-only: `ux_context` on tasks, `comparison@3`, workspace-hashed `transcripts`, stdlib `ux-recast capture cli`, structural walkthrough isolation, `source-literal` + hardened `trace.sensitivity` + explicit `--driver command` measurers, replay-verified non-web `#6` focus checks, a Phase 0 compatibility gate, and an honest `surface × capability` matrix. See [all-apps-support.md](docs/plans/all-apps-support.md) and the [roundtable record](docs/evidence/all-apps-roundtable-2026-12-22.md).
 
 ## Start here
 
