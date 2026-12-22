@@ -44,6 +44,86 @@ from pathlib import Path
 import sys
 
 
+HELP_TEXT = """usage: ux-recast <command> [args...]
+
+Commands:
+  Review & walkthroughs
+    control   Manage review session mode, checkpoints, phases, and completion
+    review    Prepare a review or fresh-context walkthrough packet
+    packet    Prepare, claim, print prompt, submit, record, or consume packets
+    findings  Record review findings against a run (enforces finding cap)
+    rubric    Print the rubric version or rubric/walkthrough prompt text
+
+  Comparisons & validation
+    compare   Render a self-contained HTML before/after comparison report
+    validate  Validate a JSON contract (task, comparison, check, findings, ...)
+
+  Documentation specs
+    document  Prepare, render, check, measure, or trace component specs
+
+  Lessons & checks
+    lessons   Create, support, promote, match, trial, or qualify UX checks
+
+  Evidence capture & setup
+    capture   Capture non-web evidence (e.g. 'capture cli' pipe runner)
+    skills    Sync portable skills or run bundled skill helper tools
+    doctor    Verify installed skills and check for local shadowing
+
+Run 'ux-recast <command> --help' for command options.
+"""
+
+
+class _UsageError(ValueError):
+    """CLI flag-usage error reported to stderr with exit code 2."""
+
+
+def _describe_schema_prop(prop: dict) -> str:
+    if not isinstance(prop, dict):
+        return "value"
+    if "enum" in prop and isinstance(prop["enum"], list):
+        return "one of " + ", ".join(repr(v) for v in prop["enum"])
+    ptype = prop.get("type")
+    if isinstance(ptype, list):
+        return " or ".join(str(t) for t in ptype)
+    if ptype == "string":
+        return "non-empty string" if prop.get("minLength", 0) >= 1 else "string"
+    if ptype == "array":
+        items = prop.get("items")
+        item_desc = _describe_schema_prop(items) if isinstance(items, dict) else "item"
+        prefix = "non-empty array" if prop.get("minItems", 0) >= 1 else "array"
+        return f"{prefix} of {item_desc}"
+    if ptype:
+        return str(ptype)
+    return "value"
+
+
+def _validation_details(kind: str, data, error) -> dict:
+    from ux_recast.contracts import schema as load_schema
+    payload: dict = {"valid": False, "field": error.field, "error": str(error)}
+    try:
+        doc = load_schema(kind)
+    except Exception:
+        return payload
+    props = doc.get("properties") if isinstance(doc, dict) else None
+    required = doc.get("required") if isinstance(doc, dict) else None
+    if isinstance(data, dict) and isinstance(required, list):
+        missing = []
+        for req_key in required:
+            if req_key not in data:
+                expected = _describe_schema_prop(props.get(req_key, {})) if isinstance(props, dict) else "value"
+                missing.append({"field": f"{kind}.{req_key}", "expected": expected})
+        if missing:
+            payload["missing"] = missing
+            payload["hint"] = f"Provide all required '{kind}' fields ({len(missing)} missing)."
+            return payload
+    if isinstance(props, dict) and error.field.startswith(f"{kind}."):
+        top_key = error.field.split(".", 2)[1]
+        if top_key in props:
+            payload["expected"] = _describe_schema_prop(props[top_key])
+            payload["hint"] = f"Fix '{error.field}' (expected {payload['expected']})."
+    return payload
+
+
 def _control(argv):
     from ux_recast.cycle import control
     sys.argv = ["control.py", *argv]
@@ -107,9 +187,14 @@ def _validate(argv):
     p.add_argument("file", type=Path)
     a = p.parse_args(argv)
     try:
-        validate(a.kind, json.loads(a.file.read_text(encoding="utf-8")))
+        data = json.loads(a.file.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        sys.stderr.write(f"ux-recast validate: error: cannot read JSON from {a.file}: {error}\n")
+        return 2
+    try:
+        validate(a.kind, data)
     except ContractError as error:
-        print(json.dumps({"valid": False, "field": error.field, "error": str(error)}))
+        print(json.dumps(_validation_details(a.kind, data, error)))
         return 2
     print(json.dumps({"valid": True, "kind": a.kind, "file": str(a.file)}))
     return 0
@@ -255,11 +340,11 @@ def _document(argv):
             props = [tuple(item.split(".", 1)) for item in a.property]
             if a.driver == "command" or a.adapter_argv is not None:
                 if a.url is not None:
-                    raise ValueError("--url and --driver command/--adapter-argv are mutually exclusive")
+                    raise _UsageError("--url and --driver command/--adapter-argv are mutually exclusive")
                 if a.adapter_argv is None:
-                    raise ValueError("--driver command requires --adapter-argv FILE")
+                    raise _UsageError("--driver command requires --adapter-argv FILE")
                 if not a.surface or not a.geometry:
-                    raise ValueError("--driver command requires --surface and --geometry")
+                    raise _UsageError("--driver command requires --surface and --geometry")
                 from ux_recast.evidence import command_measure
                 result = command_measure.measure_command(
                     a.adapter_argv, parts, props,
@@ -268,7 +353,7 @@ def _document(argv):
                 )
             else:
                 if not a.url:
-                    raise ValueError("web measurement requires --url (or use --driver command --adapter-argv FILE)")
+                    raise _UsageError("web measurement requires --url (or use --driver command --adapter-argv FILE)")
                 from ux_recast.evidence import measure
                 width, height = (int(n) for n in a.viewport.split("x"))
                 result = measure.measure(a.url, parts, props, revision=a.revision, viewport=(width, height),
@@ -280,14 +365,14 @@ def _document(argv):
         setup = spec.get("measurement", {})
         parts = json.loads(a.parts.read_text(encoding="utf-8")) if a.parts else setup.get("parts", {})
         if (a.driver == "command" or a.adapter_argv is not None) and a.url:
-            raise ValueError("--url and --driver command/--adapter-argv are mutually exclusive")
+            raise _UsageError("--url and --driver command/--adapter-argv are mutually exclusive")
         measurer = None
         if a.driver == "command" or a.adapter_argv is not None:
             if a.adapter_argv is None:
-                raise ValueError("--driver command requires --adapter-argv FILE")
+                raise _UsageError("--driver command requires --adapter-argv FILE")
             surface = a.surface or setup.get("surface")
             if not surface:
-                raise ValueError("--driver command requires --surface (or measurement.surface in the sheet)")
+                raise _UsageError("--driver command requires --surface (or measurement.surface in the sheet)")
             measurer = trace.command_measurer(
                 a.adapter_argv,
                 parts,
@@ -308,6 +393,9 @@ def _document(argv):
 
     try:
         result = run()
+    except _UsageError as error:
+        sys.stderr.write(f"ux-recast document {a.verb}: error: {error}\n")
+        return 2
     except ContractError as error:
         print(json.dumps({"valid": False, "field": error.field, "error": str(error)}))
         return 2
@@ -351,8 +439,12 @@ def _skills(argv):
     from ux_recast import skills
     if argv and argv[0] == "tool":
         if len(argv) < 2 or argv[1] in {"-h", "--help"}:
-            sys.stderr.write("usage: ux-recast skills tool <coverage|reference> [-- ARGS...]\n")
-            return 0 if len(argv) >= 2 else 2
+            usage = "usage: ux-recast skills tool <coverage|reference> [-- ARGS...]\n"
+            if len(argv) >= 2:
+                sys.stdout.write(usage)
+                return 0
+            sys.stderr.write(usage)
+            return 2
         try:
             return skills.run_tool(argv[1], argv[2:])
         except (ValueError, OSError) as error:
@@ -411,9 +503,25 @@ COMMANDS = {"control": _control, "packet": _packet, "review": _review, "findings
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] in {"-h", "--help"} or argv[0] not in COMMANDS:
-        sys.stderr.write(__doc__)
-        return 0 if argv and argv[0] in {"-h", "--help"} else 2
+    if argv and argv[0] in {"-h", "--help"}:
+        sys.stdout.write(HELP_TEXT)
+        return 0
+    if not argv:
+        names = ", ".join(sorted(COMMANDS))
+        sys.stderr.write(
+            f"ux-recast: missing command\n"
+            f"Available commands: {names}\n"
+            f"Run 'ux-recast --help' for usage.\n"
+        )
+        return 2
+    if argv[0] not in COMMANDS:
+        names = ", ".join(sorted(COMMANDS))
+        sys.stderr.write(
+            f"ux-recast: unknown command {argv[0]!r}\n"
+            f"Available commands: {names}\n"
+            f"Run 'ux-recast --help' for usage.\n"
+        )
+        return 2
     return COMMANDS[argv[0]](argv[1:])
 
 

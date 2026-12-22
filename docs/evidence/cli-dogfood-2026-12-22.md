@@ -42,4 +42,23 @@ Recorded through `local_agent.record` (`accepted: true`), verified current via `
 
 - Automated fresh-evaluator inspection, not a test with human participants.
 - Interactive TTY (`isatty=true`) behavior was not exercised (the `ux-recast` CLI has no interactive prompts or ANSI color paths).
-- Recorded as an assessment run (`result: remaining`); addressing `F-01`–`F-05` belongs to a dedicated CLI redesign cycle to avoid breaking existing Lugos shim/CLI callers without explicit compatibility checks.
+
+---
+
+## Repair pass and fresh-context verification (`F-01`–`F-05` addressed)
+
+**Verification Run ID:** `569354496112` (`task_sha256`: `09e67aff32b38589c6ee389c4022a6581097bc8199cd1346c238993c238d9a5e`)  
+**Result:** `verified` (`0` actionable findings on fresh-context recheck)
+
+All five findings were addressed in `src/ux_recast/cli.py` and pinned by `tests/test_cli_ergonomics.py`, while preserving existing Lugos compatibility (`tests/lugos_compat/`) and JSON refusal callers (`tests/records/test_lessons.py`):
+
+| ID | Disposition | After-repair captured behavior (`cap_after/transcript.json`) |
+| --- | --- | --- |
+| `F-01` | `addressed` | `ux-recast bogus-verb` exits `2`, leaves `stdout` empty, and writes `ux-recast: unknown command 'bogus-verb'`, available commands, and `--help` guidance to `stderr`. |
+| `F-02` | `addressed` | `ux-recast --help` exits `0`, writes help to `stdout`, and leaves `stderr` empty (`ux-recast --help \| grep validate` now works cleanly). |
+| `F-03` | `addressed` | Top-level help is grouped into five plain categories wrapped to `<= 80` columns with internal jargon (`Lugos scripts`, `shim`, `D-07`) removed. |
+| `F-04` | `addressed` | Conflicting `document measure` / `document trace` flags write a plain usage error to `stderr` (exit `2`, empty `stdout`, no `invoke` key). |
+| `F-05` | `addressed` | `validate` preserves `valid`/`field`/`error` while adding `missing` (all missing required fields with expected types) and `hint`, plus clean `stderr` errors on malformed JSON. |
+
+- **Before/after `comparison@3` + `compare --moments`:** Validated `ux-recast/comparison@3` (`conditions.surface: "cli"`) and rendered self-contained strict-CSP HTML (`17,964` chars, zero JS) pairing all before/after CLI text panels with `exit_code`, `isatty`, and control-byte metadata.
+- **Fresh-context recheck:** Re-captured the identical 5-step sequence with `ux-recast capture cli`, built a fresh isolated text-only walkthrough packet (`required_capabilities: []`, `input_modalities: ["text"]`, `16,009` chars), and evaluated it with a fresh zero-tool subagent (`fresh-subagent (flash, zero tools)`), which returned `findings: []` (`accepted: true`, `packet consume`: `current`, `control finish --result verified`).
