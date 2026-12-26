@@ -94,7 +94,7 @@ def _check_spec(spec):
     return summary, codes
 
 
-def render(spec):
+def render(spec, *, _legacy=False):
     """Render ``spec`` to HTML; raises ContractError when the spec, its table or its drawing is inconsistent."""
     summary, codes = _check_spec(spec)
     svg, referenced = drawing.render_drawing(spec["drawing"]["views"], codes, width=spec["drawing"].get("width", 1700),
@@ -102,6 +102,11 @@ def render(spec):
     unknown = sorted(referenced - set(codes))
     if unknown:
         raise ContractError("sheet.drawing", f"codes on the drawing that are not in the table: {unknown}")
+    if not _legacy:
+        variant = spec.get("variant") or "unresolved"
+        svg = (f'<p><strong>Schematic of {escape(spec["component"])}</strong> · Variant {escape(variant)}. '
+               f'{escape(spec["scope"])}. Use the tables below for dimensions and sources. '
+               'Values marked [TBD] are unresolved.</p>' + svg)
     tables = []
     for table in spec["tables"]:
         rows = []
@@ -165,7 +170,8 @@ def validate(html):
         raise ContractError("sheet.color", f"line work and page styles are grays only (C-46); found {colored}")
     spec = spec_of(html)
     expected = render(spec)
-    if expected != html:
+    # Older verified exports predate the visible schematic caption.
+    if expected != html and render(spec, _legacy=True) != html:
         raise ContractError("sheet", "the page differs from its embedded spec; render it again instead of editing the HTML")
     summary = variables.validate_table(spec["variables"])
     return {"component": spec["component"], "basis": spec["basis"], "uses_slots": uses_slots(spec), **summary}

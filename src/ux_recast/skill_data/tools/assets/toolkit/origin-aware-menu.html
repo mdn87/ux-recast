@@ -1,0 +1,78 @@
+<style>
+.ux-disclosures { width: min(18rem, 92vw); display: flex; justify-content: space-between; min-height: 166px; }
+.ux-disclosures > div { position: relative; }
+.ux-disclosures button {
+  min-height: 44px; padding: 9px 13px; border: 0; border-radius: 10px;
+  color: inherit; background: white; font: inherit; cursor: pointer;
+}
+.ux-disclosures [aria-expanded] { box-shadow: 0 1px 4px #1c15402a; font-weight: 600; }
+.ux-disclosures [aria-expanded]::after { content: "⌄"; margin-left: 12px; }
+.ux-disclosures [aria-expanded=true] { color: white; background: var(--ux-accent, #5942cc); }
+.ux-disclosures .options {
+  position: absolute; top: 52px; left: 0; z-index: 1; min-width: 8.5rem; padding: 5px;
+  background: white; border-radius: 14px; box-shadow: 0 6px 18px #19143820;
+  transform-origin: var(--origin); animation: ux-open .23s cubic-bezier(.2,.82,.31,1.18);
+}
+.ux-disclosures > div:last-child .options { left: auto; right: 0; }
+.ux-disclosures .options button { display: block; text-align: left; width: 100%; }
+.ux-disclosures .options button:hover { background: #f3f1fa; }
+.ux-disclosures [aria-pressed=true]::after { content: "✓"; float: right; }
+@keyframes ux-open { from { opacity: 0; transform: scale(.65); } }
+@media (prefers-reduced-motion: reduce) { .ux-disclosures .options { animation: none; } }
+</style>
+<div class="ux-disclosures">
+  <div>
+    <button type="button" aria-expanded="false">Newest</button>
+    <div class="options" role="group" aria-label="Sort order" hidden>
+      <button type="button" aria-pressed="true">Newest</button>
+      <button type="button" aria-pressed="false">Oldest</button>
+    </div>
+  </div>
+  <div>
+    <button type="button" aria-expanded="false">Grid</button>
+    <div class="options" role="group" aria-label="Layout" hidden>
+      <button type="button" aria-pressed="true">Grid</button>
+      <button type="button" aria-pressed="false">List</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.previousElementSibling;
+  let active;
+  function close(restore = false) {
+    if (!active) return;
+    const trigger = active;
+    active = null;
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.nextElementSibling.hidden = true;
+    if (restore) trigger.focus();
+  }
+  for (const group of root.children) {
+    const [trigger, panel] = group.children;
+    trigger.onclick = () => {
+      const wasOpen = active === trigger;
+      close();
+      if (wasOpen) return;
+      active = trigger;
+      trigger.setAttribute("aria-expanded", "true");
+      panel.hidden = false;
+      // Both share an offset parent. Measure the anchor before the scale animation.
+      const x = trigger.offsetLeft + trigger.offsetWidth / 2 - panel.offsetLeft;
+      const y = trigger.offsetTop + trigger.offsetHeight / 2 - panel.offsetTop;
+      panel.style.setProperty("--origin", x + "px " + y + "px");
+    };
+    for (const option of panel.children) {
+      option.onclick = () => {
+        for (const other of panel.children) other.setAttribute("aria-pressed", other === option);
+        trigger.textContent = option.textContent;
+        close(true);
+      };
+    }
+  }
+  root.onkeydown = e => { if (e.key === "Escape") close(true); };
+  root.onfocusout = e => { if (e.relatedTarget && !root.contains(e.relatedTarget)) close(); };
+  document.addEventListener("pointerdown", e => { if (!root.contains(e.target)) close(); });
+  window.addEventListener("blur", () => close());
+})();
+</script>

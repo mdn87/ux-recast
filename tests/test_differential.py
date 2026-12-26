@@ -1,7 +1,7 @@
 """Replay the eight public CLI scenarios against the current rubric's recording.
 
-The separate baseline-ux-recast.json remains the Phase 3 migration reference.
-Rubric 2 changes the review task and its packet metadata in six scenarios.
+The Phase 3 and original rubric 2 recordings remain intact. The isolated
+recording pins the reduced disclosure and request digests for live dispatch.
 """
 from pathlib import Path
 import subprocess
@@ -11,7 +11,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 RUN = HERE / "differential" / "run.py"
 SRC = HERE.parent / "src" / "ux_recast"
-BASELINE = HERE / "differential" / "baseline-rubric-v2.json"
+BASELINE = HERE / "differential" / "baseline-isolated-v2.json"
 
 
 class DifferentialBaseline(unittest.TestCase):

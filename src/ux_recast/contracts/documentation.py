@@ -21,7 +21,8 @@ def _error(field, message):
     return ContractError(field, message)
 
 
-def validate_documentation(request, where="documentation"):
+def validate_documentation(request, where="documentation", *, independent_outputs=False):
+    """Keep the strict v1 contract for validators, allow partial delivery in the local renderer."""
     from ux_recast.contracts import _require
     if not isinstance(request, dict):
         raise _error(where, "expected object")
@@ -44,7 +45,7 @@ def validate_documentation(request, where="documentation"):
         if not isinstance(value, bool):
             raise _error(f"{where}.outputs.{flag}", "expected true or false")
         flags[flag] = value
-    if not any(flags.values()):
+    if not independent_outputs and not any(flags.values()):
         raise _error(f"{where}.outputs", "request at least one of guide, sheets or motion")
     components = request.get("components", [])
     if not isinstance(components, list) or not all(isinstance(c, str) and COMPONENT.match(c) for c in components):
@@ -58,7 +59,7 @@ def validate_documentation(request, where="documentation"):
     existing = request.get("existing_sheets", [])
     if not isinstance(existing, list) or not all(isinstance(p, str) and p.strip() for p in existing):
         raise _error(f"{where}.existing_sheets", "expected a list of paths")
-    if flags["motion"] and not flags["sheets"] and not existing:
+    if not independent_outputs and flags["motion"] and not flags["sheets"] and not existing:
         raise _error(f"{where}.outputs.motion", "motion animates a static sheet; request sheets or name an existing one")
     inputs = _require(request, "inputs", list, where)
     if not inputs:

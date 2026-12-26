@@ -92,6 +92,8 @@ Build the proposed flow as a working revision, or as an interactive prototype wh
 
 Two results do not pass: the old layout under a new palette, and a generic dashboard of cards. Where the project has `DESIGN.md`, stay inside it; where it has none, write the reusable decisions that emerge as a `DESIGN.md` seed marked `basis: proposed`.
 
+For a web flow with unclear feedback, try `ux-recast toolkit search "people keep tapping Export twice"` or read the [design tools guide](../skills/explore-interactions/references/tools.md). Use the project's existing controls and real state. Keep the simpler alternative when it solves the problem. Keep the proposed recipe and rationale out of the evaluator packet.
+
 Reference material for this stage, read as text and adapted: Impeccable's `distill` and UI UX Pro Max's UX guidelines on forms, feedback, navigation and disclosure (see [the reference register](REFERENCES.md#redesign-method-references)).
 
 ## 4. Evaluate without giving the evaluator the answer

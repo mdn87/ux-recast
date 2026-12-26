@@ -6,6 +6,29 @@ Run the bundled Python 3.11+ standard-library reader from your target project di
 
 Use `--file` for a local input. The optional `--live` commands make a public HTTPS request to a fixed provider. They send the named public slug or request a pinned CSV. Never pass credentials, private identifiers or project content as slugs. Unavailable tools do not block the design exercise.
 
+## Would feedback make a state change clearer?
+
+Use the [scenario catalog](scenarios.json) or the installed CLI offline. Compare Plain and Enhanced with the same input. Read costs, recovery, limitations and checks. Use `--surface mobile`, `desktop`, `cli`, `tui` or `custom` for written alternatives. If there is no useful match, return to the task and simplest working solution. A miss never initiates a remote request.
+
+```sh
+ux-recast toolkit search "people keep tapping Export twice" --view scenarios
+ux-recast toolkit list --view scenarios --by-source
+ux-recast toolkit gallery --view scenarios --out comparisons.html
+ux-recast toolkit export button-to-progress --view scenarios --out paired-export
+ux-recast toolkit verify --in paired-export
+```
+
+The [ten original patterns](toolkit.json) also support single-file reuse.
+
+```sh
+ux-recast toolkit search "people keep tapping Export twice" --surface web
+ux-recast toolkit show button-to-progress
+ux-recast toolkit gallery --out toolkit.html
+ux-recast toolkit export button-to-progress --out export.html
+```
+
+Compare `baseline` and `avoid` before choosing a candidate. For repeated exports, first try a stable button, a duplicate request guard and a status message. Only show a percentage when real work has a measurable total. The example simulates a job. Use real completion, cancellation and failure signals in the product. Follow `access`, `reduced` and `check` when testing the chosen behavior. A search match is a proposal and supplies no evidence of improvement.
+
 ## Which action is hard to discover?
 
 ```sh

@@ -12,6 +12,20 @@ When people have to remember two states or mentally reconstruct a change, use [E
 
 Try the [three worked experiments](docs/evidence/interaction-experiments.md) to build an offline comparison from archived screenshots, compare a scheduling preview with a table or search design guidance by task failure.
 
+## UI toolkit
+
+Open the offline gallery to compare 26 pairs of working web examples. Four worked guides and two cautions cover writing, casing, recognition, borders, pointers and glass effects. The [scenario catalog](skills/explore-interactions/references/scenarios.json) maps 32 source skills onto these entries.
+
+```sh
+ux-recast toolkit gallery --view scenarios --out toolkit.html
+ux-recast toolkit search "people keep tapping Export twice" --view scenarios
+ux-recast toolkit show button-to-progress --view scenarios
+ux-recast toolkit export button-to-progress --view scenarios --out export-pair
+ux-recast toolkit verify --in export-pair
+```
+
+Open `toolkit.html` locally. Start with Plain, try Step and switch to Enhanced at the same point. The examples simulate operations on synthetic data. Commands without `--view scenarios` still offer the original ten patterns and single-file export. See [using and extending the toolkit](docs/ui-toolkit.md).
+
 ## Portable skills and cross-project checks
 
 - **Install both skills without a checkout:** Run `ux-recast skills sync --scope user` (or `--scope project` at a Git repo root) to copy self-contained `improve-ux` and `explore-interactions` skills into Codex, Antigravity and Claude Code, `ux-recast doctor --json` to verify files and check for shadowing, and `ux-recast skills tool <coverage|reference> -- ...` to run the bundled helpers from any working directory. See [skills-sync.md](docs/plans/skills-sync.md).

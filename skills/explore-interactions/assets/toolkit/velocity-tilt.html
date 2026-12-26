@@ -1,0 +1,72 @@
+<style>
+.ux-prints { width: min(16rem, 88vw); text-align: center; }
+.ux-prints figure {
+  margin: 0 auto 10px; padding: 8px; max-width: 12rem; border-radius: 4px;
+  background: white; box-shadow: 0 9px 24px #14123520; user-select: none;
+  touch-action: pan-y pinch-zoom; cursor: grab; transition: transform .25s ease-out;
+}
+.ux-prints figure:active { cursor: grabbing; }
+.ux-prints .land {
+  height: 100px; background:
+    linear-gradient(155deg, transparent 60%, #342c59 60.5%),
+    linear-gradient(25deg, #674778 44%, transparent 44.5%),
+    linear-gradient(165deg, transparent 53%, #ac5971 53.5%),
+    radial-gradient(circle at 66% 35%, #fff6ca 12%, transparent 13%), #fcac6d;
+}
+.ux-prints [data-index="1"] .land { filter: hue-rotate(228deg); }
+.ux-prints [data-index="2"] .land { filter: hue-rotate(310deg); }
+.ux-prints figcaption { margin: 8px auto 2px; font: italic 18px Georgia, serif; }
+.ux-prints button { min-width: 6rem; min-height: 44px; background: transparent; color: inherit; border: none; cursor: pointer; font: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .ux-prints [data-drag] { transform: translateX(var(--travel)) rotate(var(--tilt)); transition-duration: 70ms; }
+}
+</style>
+<div class="ux-prints">
+  <figure><div class="land"></div><figcaption aria-live="polite">Sunset</figcaption></figure>
+  <button type="button">← Previous</button><button type="button">Next →</button>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.previousElementSibling;
+  const [print, prev, next] = root.children;
+  const times = ["Sunset", "Blue hour", "Dusk"];
+  let index = 0, drag, settle;
+  function step(delta) {
+    index = (index + delta + times.length) % times.length;
+    print.dataset.index = index;
+    print.lastElementChild.textContent = times[index];
+  }
+  function release() {
+    clearTimeout(settle);
+    drag = null;
+    print.removeAttribute("data-drag");
+  }
+  prev.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  print.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    print.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, start: e.clientX, x: e.clientX, t: e.timeStamp };
+  };
+  print.onpointermove = e => {
+    if (drag?.id !== e.pointerId) return;
+    const speed = (e.clientX - drag.x) / Math.max(5, e.timeStamp - drag.t);
+    const travel = Math.max(-28, Math.min(28, (e.clientX - drag.start) * .55));
+    drag.x = e.clientX;
+    drag.t = e.timeStamp;
+    print.dataset.drag = "";
+    print.style.setProperty("--travel", travel + "px");
+    print.style.setProperty("--tilt", Math.max(-12, Math.min(12, speed * 10)) + "deg");
+    clearTimeout(settle);
+    settle = setTimeout(() => print.style.setProperty("--tilt", "0deg"), 90);
+  };
+  print.onpointerup = e => {
+    if (drag?.id !== e.pointerId) return;
+    const distance = e.clientX - drag.start;
+    if (Math.abs(distance) > 38) step(-Math.sign(distance));
+    release();
+  };
+  print.onpointercancel = print.onlostpointercapture = release;
+  window.addEventListener("blur", release);
+})();
+</script>
