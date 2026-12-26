@@ -33,7 +33,7 @@ ALLOWED_TOOLS = {
     "coverage": "tools/scripts/coverage_sketch.py",
     "reference": "tools/scripts/design_reference.py",
 }
-TEXT_EXTENSIONS = {".md", ".yaml", ".yml", ".json", ".txt"}
+TEXT_EXTENSIONS = {".md", ".yaml", ".yml", ".json", ".txt", ".html", ".js"}
 
 
 def installed_version() -> str:

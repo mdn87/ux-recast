@@ -31,7 +31,9 @@ Compare proposals by what the person knows, can change and eventually commits to
 
 See [worked examples](references/examples.md) for a portable sketch with a matching table. Consult [optional design tools](references/tools.md) only for a specific unresolved question. No tool is required.
 
-For web tasks, the optional [UI toolkit](references/toolkit.json) pairs working examples with simpler alternatives. Search by the task failure, compare the baseline and skip the effect if it adds no useful feedback. Keep implementation within the requested deliverable.
+Search the [scenario catalog](references/scenarios.json) by the task failure. Use `ux-recast toolkit gallery --view scenarios --out toolkit.html` to compare Plain and Enhanced offline. Each entry has a state table, recovery instructions and checks. Use the surface alternatives for native and terminal work. The [original patterns](references/toolkit.json) remain available separately. Skip an effect if it adds no useful feedback. Keep implementation within the requested deliverable.
+
+Record the chosen and rejected options, costs, reasons and before/after evidence in the project's decision record and flows. Keep expected answers, discovery leads and proposed fixes out of walkthrough packets. An example does not establish a reusable review rule. Never send project content to public discovery.
 
 ## Match the requested deliverable
 

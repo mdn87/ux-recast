@@ -103,6 +103,14 @@ def expected_files(root: Path = ROOT) -> dict[str, bytes]:
     catalog = _lf(source / "references/toolkit.json")
     files["explore-interactions/references/toolkit.json"] = catalog
     files["tools/assets/gallery.html"] = _lf(source / "assets/gallery.html")
+    for name in ("scenarios.json", "batu-license.txt"):
+        files[f"explore-interactions/references/{name}"] = _lf(source / "references" / name)
+    for name in ("library.html", "library.js", "frame.html", "runtime.js", "match.js",
+                 "continuity.js", "feedback.js", "data.js", "tools.js"):
+        path = source / "assets/comparisons" / name
+        if path.is_symlink() or not path.resolve().is_relative_to(source.resolve()):
+            raise ValueError(f"unsafe comparison asset: {name}")
+        files[f"tools/assets/comparisons/{name}"] = _lf(path)
     for entry in json.loads(catalog)["patterns"]:
         key = entry["id"]
         if not re.fullmatch(r"[a-z][a-z0-9-]*", key) or f"tools/assets/toolkit/{key}.html" in files:

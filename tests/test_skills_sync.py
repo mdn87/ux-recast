@@ -53,6 +53,11 @@ def test_project_sync_writes_self_contained_skills_and_repeat_is_noop(tmp_path):
         assert (repo / dest / "explore-interactions" / "references" / "tools.md").is_file()
         catalog = ei.parent / "references" / "toolkit.json"
         assert json.loads(catalog.read_bytes())["surface"] == "web"
+        scenarios = json.loads((catalog.parent / "scenarios.json").read_bytes())
+        assert len(scenarios["sources"]) == len(scenarios["entries"]) == 32
+        assert (catalog.parent / "batu-license.txt").is_file()
+        assert not list(ei.parent.rglob("*.js"))
+        assert not list(ei.parent.rglob("*.html"))
         assert (repo / dest / "improve-ux" / "references" / "playbook-improve-ux.md").is_file()
         assert (repo / dest / "improve-ux" / "templates" / "flows.md").is_file()
         ei_text = ei.read_text(encoding="utf-8")

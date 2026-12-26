@@ -1,0 +1,251 @@
+(() => {
+  "use strict";
+  const q = id => document.getElementById(id);
+  const {catalog, frame, surface, variant} = JSON.parse(q("data").textContent);
+  const entries = catalog.entries;
+  const titles = {comparison:"Comparison", guide:"Guide", caution:"Caution"};
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let current, side, buttons = [], player, run, timer, playing = false;
+  let past = [], future = [], steps = [], ready = false, waiting = false;
+
+  const text = value => typeof value === "object" ? JSON.stringify(value, null, 2) : String(value ?? "");
+  function node(tag, contents) {
+    const el = document.createElement(tag);
+    if (contents !== undefined) el.textContent = text(contents);
+    return el;
+  }
+  const pretty = key => key.replaceAll("_"," ").replace(/^[a-z]/, c => c.toUpperCase());
+  function fact(key, value) {
+    const line = node("div"), head = node("div", key);
+    head.className = "family";
+    line.append(head, node("p", Array.isArray(value) ? value.join(" · ") : value));
+    return line;
+  }
+  function describe(row) {
+    if (!row || typeof row !== "object") return node("p", row);
+    const dl = node("dl");
+    for (const [key, value] of Object.entries(row)) dl.append(node("dt", pretty(key)+" "), node("dd", value));
+    return dl;
+  }
+  function send(type, detail = {}) {
+    player?.contentWindow?.postMessage({type, run, ...detail}, "*");
+  }
+  function labels() {
+    const next = future[0] || steps[past.length];
+    q("play").textContent = playing ? "Pause" : "Play";
+    q("play").disabled = !ready || (!next && !playing);
+    q("step").disabled = !ready || waiting || !next;
+    q("replay").disabled = !ready || !past.length;
+    q("stepCount").textContent = past.length+" / "+(past.length+future.length > steps.length
+        ? past.length+future.length : steps.length);
+    q("next").textContent = !ready ? "Loading example…" : next
+        ? "Next · " + (next.label || pretty(next.action)) : "Sequence complete. Try another action or reset.";
+  }
+  function pause() {
+    clearTimeout(timer);
+    playing = false;
+    labels();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    labels();
+    if (playing && ready && !waiting) {
+      if (future.length || past.length < steps.length) timer = setTimeout(advance, 1200);
+      else pause();
+    }
+  }
+  function advance() {
+    const event = future[0] || steps[past.length];
+    if (!ready || waiting || !event) return;
+    waiting = true;
+    labels();
+    send("step", {event});
+  }
+  function validEvent(e) {
+    return e && typeof e.action === "string" && e.action.length > 0 && e.action.length <= 120;
+  }
+  window.addEventListener("message", ({source, data}) => {
+    if (!player || source !== player.contentWindow || !data || data.run !== run) return;
+    if (data.type === "height" && ready && Number.isFinite(data.pixels)) {
+      player.style.height = Math.min(900, Math.max(180, data.pixels + 3))+"px";
+      return;
+    }
+    if (data.type === "ready" && !ready && Array.isArray(data.steps) && data.steps.every(validEvent)) {
+      steps = data.steps;
+      ready = true;
+    } else if (data.type === "state" && ready && validEvent(data.event)) {
+      const expected = future[0] || steps[past.length];
+      const matches = expected && expected.action === data.event.action &&
+          JSON.stringify(expected.value ?? null) === JSON.stringify(data.event.value ?? null);
+      if (waiting && matches) future.shift();
+      else { future = []; pause(); }
+      waiting = false;
+      const event = {...data.event, label:matches ? expected.label : pretty(data.event.action)};
+      past.push(event);
+      const detail = typeof data.status === "string" && data.status ? " · "+data.status : "";
+      q("events").append(node("li", (event.label || event.action)+detail));
+    } else return;
+    q("snapshot").textContent = text(data.snapshot);
+    schedule();
+  });
+  function unmount() {
+    pause();
+    ready = false;
+    waiting = false;
+    player = null;
+    q("host").replaceChildren();
+  }
+  function mount(name, auto = false) {
+    unmount();
+    side = name;
+    run = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+    playing = auto;
+    for (const id of ["plain","enhanced"]) q(id).setAttribute("aria-pressed", String(id === name));
+    q("side").hidden = !variant;
+    q("side").textContent = pretty(side);
+    player = node("iframe");
+    player.id = "preview";
+    player.setAttribute("sandbox", "allow-scripts");
+    player.title = current.title+" · "+pretty(side);
+    const token = run;
+    player.addEventListener("load", () => {
+      if (run === token) send("start", {id:current.id, history:past, variant:side, reduced:q("reduce").checked});
+    });
+    player.srcdoc = frame;
+    q("host").append(player);
+    labels();
+  }
+  function reset(replay) {
+    future = replay ? [...past, ...future] : [];
+    past = [];
+    q("events").replaceChildren();
+    q("snapshot").textContent = "";
+    mount(side, replay);
+  }
+  function link() {
+    if (!variant && current) history.replaceState(null, "", "#"+current.id+"/"+side);
+  }
+  for (const name of ["plain", "enhanced"]) q(name).onclick = () => {
+    if (name !== side) {mount(name); link();}
+  };
+  q("play").onclick = () => {
+    if (playing) pause();
+    else {playing = true; advance(); labels();}
+  };
+  q("step").onclick = () => {pause(); advance();};
+  q("reset").onclick = () => reset(false);
+  q("replay").onclick = () => reset(true);
+  function reduce() {
+    q("reduce").disabled = motion.matches;
+    if (motion.matches) q("reduce").checked = true;
+    send("reduce",{reduced:q("reduce").checked});
+  }
+  q("reduce").onchange = reduce;
+  motion.addEventListener("change", reduce);
+  reduce();
+  document.addEventListener("visibilitychange", () => {if (document.hidden) pause();});
+  function open(entry, chosen = "plain", focus = false) {
+    current = entry;
+    side = chosen;
+    for (const button of buttons) {
+      if (button.dataset.id === entry.id) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    }
+    document.title = entry.title+" · UX Recast";
+    q("detail").hidden = false;
+    q("familyName").textContent = entry.families.join(" / ")+" · "+titles[entry.kind];
+    q("title").textContent = entry.title;
+    q("task").textContent = entry.task;
+    q("reason").textContent = entry.reason || "";
+    const web = entry.kind === "comparison" && q("surface").value === "web";
+    const supported = entry.surfaces.includes(q("surface").value);
+    q("stage").hidden = !web;
+    q("notice").textContent = (!supported ? "Surface fit is unverified. " : "") +
+      (!web && entry.kind === "comparison" ? "Web preview skipped. Check the native controls and focus order. " : "") +
+      (entry.kind === "caution" ? "Caution · Review the safer alternative before using this treatment. " : "") +
+      "Example guidance · User benefit is unmeasured.";
+    if (web) reset(false); else unmount();
+    q("notes").replaceChildren(...[
+      ["Plain approach",entry.baseline],["Variation",entry.variation],
+      ["Trade-offs",entry.costs],["Recovery",entry.recovery],
+      [web ? "Other surfaces" : "Alternative controls",
+        entry.alternatives[q("surface").value] || entry.alternatives.desktop],
+      ["Limitations",entry.limitations]
+    ].map(([key,value]) => fact(key,value)));
+    q("states").replaceChildren(...entry.states.map(describe));
+    q("checks").replaceChildren(...entry.checks.map(s => node("li",s)));
+    const sources = catalog.sources.filter(s => entry.sources.includes(s.key));
+    q("sources").replaceChildren(node("p",entry.evidence.reason),
+      ...sources.map(s => fact(s.key+" · "+s.license, s.attribution+" · "+s.url)),
+      node("p","Original examples by UX Recast. Source references are provided for inspection."));
+    if (focus) {
+      link();
+      q("title").focus({preventScroll:true});
+      q("main").scrollIntoView({block:"start"});
+    }
+  }
+
+  function browse(preferred, chosen) {
+    const family = q("family").value, query = q("query").value.trim();
+    const surface = q("surface").value;
+    const result = query ? window.scenarioSearch(catalog,query,{surface,family:family || null}) : null;
+    const rows = result ? result.matches.map(m => ({...entries.find(e => e.id === m.id),...m}))
+      : entries.filter(e => !family || e.families.includes(family));
+    q("count").textContent = rows.length+" of "+entries.length;
+    buttons = rows.map(entry => {
+      const btn = node("button"), body = node("span",entry.title);
+      btn.dataset.id = entry.id;
+      const num = entries.findIndex(e => e.id === entry.id)+1;
+      body.append(node("em",entry.reason || (entry.families[0]+" · "+titles[entry.kind])));
+      btn.append(node("small",String(num).padStart(2,"0")),body);
+      btn.title = [entry.task,entry.baseline,entry.limitations].join(" · ");
+      btn.onclick = () => open(entry,"plain",true);
+      return btn;
+    });
+    q("results").replaceChildren(...buttons);
+    q("empty").hidden = !!rows.length;
+    if (!rows.length) {
+      unmount();
+      current = null;
+      q("detail").hidden = true;
+      q("emptyReason").textContent = result?.reason || "Try naming a control and what went wrong.";
+      q("suggestions").textContent = (result?.families?.length ? "Try "+result.families.slice(0,2).join(" or ")+". " : "")
+       + "Keep the action visible, describe its result and offer a way to recover.";
+      return;
+    }
+    const selected = rows.find(e => e.id === preferred);
+    open(selected || rows[0], selected && chosen === "enhanced" ? "enhanced" : "plain");
+  }
+  for (const v of ["web","desktop","mobile","cli","tui","custom"]) q("surface").add(new Option(
+    ["cli","tui"].includes(v) ? v.toUpperCase() : pretty(v), v));
+  q("surface").value = surface;
+  for (const family of [...new Set(entries.flatMap(e => e.families))].sort())
+    q("family").add(new Option(family, family));
+  q("back").onclick = () => {
+    const chosen = buttons.find(b => b.hasAttribute("aria-current"));
+    if (chosen) {chosen.focus(); chosen.scrollIntoView({block:"nearest"});}
+  };
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && document.activeElement.closest("article") && !variant) q("back").click();
+  });
+  q("clear").onclick = () => {
+    q("family").value = q("query").value = "";
+    browse(); q("query").focus();
+  };
+  q("save").onclick = () => {
+    const gap = {schema:"ux-recast/gap@1", surface:q("surface").value, topic:"other",
+      catalog_revision:catalog.revision, notes:q("query").value};
+    const a = node("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(gap,null,2)], {type:"application/json"}));
+    a.download = "local-gap.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href),1000);
+  };
+  q("family").onchange = q("surface").onchange = q("query").oninput = () => browse(current?.id);
+  if (variant) {
+    document.body.className = "single";
+    open(entries[0],variant);
+  } else {
+    const [id,name] = location.hash.slice(1).split("/");
+    browse(id || "return-to-record",name);
+  }
+})();

@@ -14,16 +14,17 @@ Try the [three worked experiments](docs/evidence/interaction-experiments.md) to 
 
 ## UI toolkit
 
-Open the offline gallery to try ten web interactions, compare their reduced-motion behavior and copy one example. An agent can search the [catalog](skills/explore-interactions/references/toolkit.json) by the problem a person encounters.
+Open the offline gallery to compare 26 pairs of working web examples. Four worked guides and two cautions cover writing, casing, recognition, borders, pointers and glass effects. The [scenario catalog](skills/explore-interactions/references/scenarios.json) maps 32 source skills onto these entries.
 
 ```sh
-ux-recast toolkit gallery --out toolkit.html
-ux-recast toolkit search "people keep tapping Export twice" --surface web
-ux-recast toolkit show button-to-progress
-ux-recast toolkit export button-to-progress --out export.html
+ux-recast toolkit gallery --view scenarios --out toolkit.html
+ux-recast toolkit search "people keep tapping Export twice" --view scenarios
+ux-recast toolkit show button-to-progress --view scenarios
+ux-recast toolkit export button-to-progress --view scenarios --out export-pair
+ux-recast toolkit verify --in export-pair
 ```
 
-Open either generated HTML file in a browser. The examples use plain HTML, CSS and JavaScript and simulate local actions. Each proposal includes a simpler alternative, reasons to skip it and a test to run in the product. See [using and extending the toolkit](docs/ui-toolkit.md).
+Open `toolkit.html` locally. Start with Plain, try Step and switch to Enhanced at the same point. The examples simulate operations on synthetic data. Commands without `--view scenarios` still offer the original ten patterns and single-file export. See [using and extending the toolkit](docs/ui-toolkit.md).
 
 ## Portable skills and cross-project checks
 

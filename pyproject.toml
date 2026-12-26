@@ -42,12 +42,16 @@ where = ["src"]
   "explore-interactions/agents/*.yaml",
   "explore-interactions/references/*.md",
   "explore-interactions/references/toolkit.json",
+  "explore-interactions/references/scenarios.json",
+  "explore-interactions/references/batu-license.txt",
   "improve-ux/*.md",
   "improve-ux/references/*.md",
   "improve-ux/templates/*.md",
   "improve-ux/templates/*.json",
   "tools/assets/*.html",
   "tools/assets/toolkit/*.html",
+  "tools/assets/comparisons/*.html",
+  "tools/assets/comparisons/*.js",
   "tools/scripts/*.py",
 ]
 

@@ -32,6 +32,8 @@ EXPECTED = {
     "ux_recast/skill_data/explore-interactions/references/examples.md",
     "ux_recast/skill_data/explore-interactions/references/tools.md",
     "ux_recast/skill_data/explore-interactions/references/toolkit.json",
+    "ux_recast/skill_data/explore-interactions/references/scenarios.json",
+    "ux_recast/skill_data/explore-interactions/references/batu-license.txt",
     "ux_recast/skill_data/improve-ux/SKILL.md",
     "ux_recast/skill_data/improve-ux/references/playbook-improve-ux.md",
     "ux_recast/skill_data/improve-ux/references/redesign-references.md",
@@ -47,6 +49,9 @@ EXPECTED = {
 }
 EXPECTED.update(f"ux_recast/skill_data/tools/assets/toolkit/{path.name}"
                 for path in (ROOT / "skills/explore-interactions/assets/toolkit").glob("*.html"))
+EXPECTED.update(f"ux_recast/skill_data/tools/assets/comparisons/{name}" for name in (
+    "library.html", "library.js", "frame.html", "runtime.js", "match.js",
+    "continuity.js", "feedback.js", "data.js", "tools.js"))
 
 PROBE = r"""
 import json, pathlib, sys, tempfile
