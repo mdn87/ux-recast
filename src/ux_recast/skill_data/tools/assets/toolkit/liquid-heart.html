@@ -1,0 +1,39 @@
+<style>
+.ux-heart {
+  display: grid; place-items: center; gap: 8px; cursor: pointer; padding: 8px 16px;
+  background: transparent; border: 0; color: inherit; font: inherit;
+}
+.ux-heart svg { width: 104px; overflow: visible; }
+.ux-heart .wave { transform: translate(0, 0); transition: transform .72s cubic-bezier(.32,.08,.22,1); }
+.ux-heart[aria-pressed=true] .wave { transform: translate(-100px, -106px); }
+.ux-heart[aria-pressed=true] svg { animation: ux-beat .48s ease; }
+@keyframes ux-beat { 35% { transform: scale(.91); } 68% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .ux-heart .wave { transition: none; }
+  .ux-heart[aria-pressed=true] svg { animation: none; }
+}
+</style>
+<button type="button" class="ux-heart" aria-label="Favorite" aria-pressed="false">
+  <svg viewBox="0 0 100 94" fill="none" aria-hidden="true">
+    <defs><clipPath id="ux-heart-vessel"><path d="M50 89C42 82 5 56 5 31C5 5 35 -5 50 18C65 -5 95 5 95 31C95 56 58 82 50 89Z"/></clipPath></defs>
+    <g clip-path="url(#ux-heart-vessel)">
+      <path class="wave" fill="var(--ux-heart-color,#ed4558)" d="M0 101q12 -10 25 0t25 0t25 0t25 0t25 0t25 0t25 0t25 0V209H0Z"/>
+    </g>
+    <path stroke="currentColor" stroke-linejoin="round" stroke-width="4" d="M50 89C42 82 5 56 5 31C5 5 35 -5 50 18C65 -5 95 5 95 31C95 56 58 82 50 89Z"/>
+  </svg>
+  <span>Save</span>
+</button>
+<script>
+(() => {
+  const button = document.currentScript.previousElementSibling;
+  // Each instance needs its own SVG clipping reference.
+  const mask = button.querySelector("clipPath");
+  mask.id += "-" + Math.random().toString(36).slice(2);
+  button.querySelector("g").setAttribute("clip-path", "url(#" + mask.id + ")");
+  button.onclick = () => {
+    const saved = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", saved);
+    button.lastElementChild.textContent = saved ? "Saved" : "Save";
+  };
+})();
+</script>

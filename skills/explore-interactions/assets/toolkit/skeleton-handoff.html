@@ -1,0 +1,52 @@
+<style>
+.ux-load { width: min(19rem, 92vw); text-align: center; }
+.ux-load article {
+  background: white; border: 1px solid #dedde6; padding: 16px; border-radius: 18px;
+  display: grid; grid-template-columns: 60px 1fr; align-items: center; gap: 16px; text-align: left;
+}
+.ux-load .cover {
+  height: 60px; border-radius: 10px;
+  background: radial-gradient(circle at 63% 30%, #fff4be 10%, transparent 11%),
+    linear-gradient(150deg, transparent 54%, #61375f 55%),
+    linear-gradient(35deg, #a64256 50%, #ffb570 51%);
+}
+.ux-load strong, .ux-load small { display: block; width: fit-content; }
+.ux-load [aria-busy=true] :is(.cover, strong, small) {
+  color: transparent; background: #e8e6ef; border-radius: 6px;
+}
+.ux-load [aria-busy=false] article > * { animation: ux-reveal .26s ease-out; }
+@keyframes ux-reveal { from { opacity: 0; translate: 0 3px; } }
+@media (prefers-reduced-motion: reduce) { .ux-load [aria-busy=false] article > * { animation: none; } }
+.ux-load button { background: transparent; color: inherit; cursor: pointer; min-height: 44px; padding: 0 12px; border: 0; text-decoration: underline; }
+.ux-load [role=status] { min-height: 1.6em; font-size: .88rem; }
+</style>
+<div class="ux-load">
+  <div aria-busy="false">
+    <article><span class="cover"></span><div><strong>Blue Ridge</strong><small>Georgia, USA</small></div></article>
+  </div>
+  <button type="button">Reload</button><button type="button">Simulate failure</button>
+  <div role="status"></div>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.previousElementSibling;
+  const slot = root.firstElementChild, content = slot.firstElementChild;
+  const [load, fail] = root.querySelectorAll("button");
+  let timer;
+  function request(failure) {
+    clearTimeout(timer);
+    slot.setAttribute("aria-busy", "true");
+    content.setAttribute("aria-hidden", "true");
+    root.lastElementChild.textContent = "Loading…";
+    // In a product, retain cached data on failure or render a real empty state.
+    timer = setTimeout(() => {
+      content.removeAttribute("aria-hidden");
+      slot.setAttribute("aria-busy", "false");
+      load.textContent = failure ? "Retry" : "Reload";
+      root.lastElementChild.textContent = failure ? "Offline. Showing the last result." : "Updated";
+    }, 1050);
+  }
+  load.onclick = () => request(false);
+  fail.onclick = () => request(true);
+})();
+</script>

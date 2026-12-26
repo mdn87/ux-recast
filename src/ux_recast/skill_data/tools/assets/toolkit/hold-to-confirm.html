@@ -1,0 +1,82 @@
+<style>
+.ux-confirm { text-align: center; }
+.ux-confirm button {
+  min-height: 46px; border-radius: 12px; border: 0; background: transparent;
+  cursor: pointer; font: inherit; color: inherit; padding: 10px 16px;
+}
+.ux-confirm .hold {
+  background: linear-gradient(to right, var(--ux-accent, #5942cc), var(--ux-accent, #5942cc)) left / 0 100% no-repeat #222130;
+  display: block; color: white; margin: auto; width: 13rem; user-select: none;
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none;
+}
+.ux-confirm .hold[data-pending] { transition: background-size 1s linear; background-size: 100% 100%; }
+.ux-confirm button + button, .ux-confirm [data-confirm] { text-decoration: underline; }
+.ux-confirm [role=status] { margin: 0 0 10px; }
+@media (prefers-reduced-motion: reduce) { .ux-confirm .hold[data-pending] { transition: none; } }
+</style>
+<div class="ux-confirm">
+  <div><button type="button" class="hold">Hold to archive</button><button type="button">Confirm without holding</button></div>
+  <div hidden><p>Archive this example?</p><button type="button" data-confirm>Archive</button><button type="button">Cancel</button></div>
+  <div role="status"></div>
+  <button type="button" hidden>Undo</button>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.previousElementSibling;
+  const [hold, untimed, confirm, cancel, undo] = root.querySelectorAll("button");
+  const status = root.querySelector('[role="status"]');
+  let timer;
+  function stop() {
+    clearTimeout(timer);
+    timer = null;
+    hold.removeAttribute("data-pending");
+    hold.textContent = "Hold to archive";
+  }
+  function show(next) {
+    stop();
+    hold.parentElement.hidden = next !== hold;
+    confirm.parentElement.hidden = next !== cancel;
+    undo.hidden = next !== undo;
+    status.textContent = next === undo ? "Example archived" : "";
+    next.focus();
+  }
+  function start() {
+    if (timer != null) return;
+    hold.setAttribute("data-pending", "");
+    hold.textContent = "Holding…";
+    timer = setTimeout(() => show(undo), 1000);
+  }
+  hold.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    hold.setPointerCapture(e.pointerId);
+    start();
+  };
+  hold.onpointermove = e => {
+    if (timer == null) return;
+    const box = hold.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) stop();
+  };
+  hold.oncontextmenu = e => e.preventDefault();
+  hold.onpointerup = hold.onpointercancel = hold.onlostpointercapture = hold.onblur = stop;
+  window.addEventListener("blur", stop);
+  document.addEventListener("visibilitychange", stop);
+  hold.onkeydown = e => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (!e.repeat) start();
+    }
+  };
+  hold.onkeyup = e => { if (e.key === " " || e.key === "Enter") stop(); };
+  root.onkeydown = e => {
+    // A held key must not activate the newly focused Undo button.
+    if (e.repeat && (e.key === " " || e.key === "Enter")) e.preventDefault();
+    if (e.key === "Escape") {
+      if (!confirm.parentElement.hidden) show(hold);
+      else stop();
+    }
+  };
+  untimed.onclick = () => show(cancel);
+  confirm.onclick = () => show(undo);
+  cancel.onclick = undo.onclick = () => show(hold);
+})();
+</script>

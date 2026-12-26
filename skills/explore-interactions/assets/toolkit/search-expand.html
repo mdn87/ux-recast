@@ -1,0 +1,58 @@
+<style>
+.ux-search { width: min(18rem, 90vw); min-height: 142px; }
+.ux-search .field {
+  display: flex; width: 6.5rem; max-width: 100%; margin-inline: auto; background: white;
+  border-radius: 26px; transition: width .32s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 1px 4px #1c154024;
+}
+.ux-search .field:has([aria-expanded=true]) { width: 100%; }
+.ux-search .field:has(input:focus) { outline: 2px solid var(--ux-accent, #5942cc); outline-offset: 2px; }
+.ux-search .field:has(input:focus) input { outline: none; }
+.ux-search button {
+  border: 0; background: transparent; border-radius: 24px; color: inherit;
+  font: inherit; min-height: 48px; padding: 0 14px; cursor: pointer;
+}
+.ux-search [aria-expanded=false] { width: 100%; }
+.ux-search [aria-expanded=true] { display: none; }
+.ux-search input { min-width: 0; width: 100%; border: 0; background: transparent; padding: 0 0 0 16px; font-size: 1rem; color: inherit; }
+.ux-search p { text-align: center; font-size: .9rem; margin: 14px 0 0; }
+.ux-search [role=status] { color: #565365; }
+@media (prefers-reduced-motion: reduce) { .ux-search .field { transition: none; } }
+</style>
+<div class="ux-search">
+  <div class="field">
+    <button type="button" aria-expanded="false">Search</button>
+    <input type="search" aria-label="Find a place" placeholder="Find a place" hidden>
+    <button type="button" hidden>Close</button>
+  </div>
+  <p role="status"></p><p></p>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.previousElementSibling;
+  const [open, input, close] = root.firstElementChild.children;
+  const places = ["Blue Ridge", "Lake Hartwell", "Helen"];
+  function filter() {
+    const results = places.filter(p => p.toLowerCase().includes(input.value.toLowerCase().trim()));
+    root.querySelector("[role=status]").textContent = results.length === 1 ? "1 result" : results.length + " results";
+    root.lastElementChild.textContent = results.join("  ·  ");
+  }
+  function expand(show) {
+    open.setAttribute("aria-expanded", show);
+    input.hidden = close.hidden = !show;
+    if (!show) input.value = "";
+    filter();
+    (show ? input : open).focus();
+  }
+  open.onclick = () => expand(true);
+  close.onclick = () => expand(false);
+  input.oninput = filter;
+  root.onkeydown = e => {
+    if (e.key === "Escape" && !input.hidden) {
+      e.preventDefault();
+      expand(false);
+    }
+  };
+  filter();
+})();
+</script>

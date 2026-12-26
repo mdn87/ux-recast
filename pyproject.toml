@@ -41,11 +41,13 @@ where = ["src"]
   "explore-interactions/*.md",
   "explore-interactions/agents/*.yaml",
   "explore-interactions/references/*.md",
+  "explore-interactions/references/toolkit.json",
   "improve-ux/*.md",
   "improve-ux/references/*.md",
   "improve-ux/templates/*.md",
   "improve-ux/templates/*.json",
   "tools/assets/*.html",
+  "tools/assets/toolkit/*.html",
   "tools/scripts/*.py",
 ]
 

@@ -6,6 +6,19 @@ The [reader](../scripts/design_reference.py) uses Python 3.11+ and the standard 
 
 Use `--file` for a local input. The optional `--live` commands make a public HTTPS request to a fixed provider. They send the named public slug or request a pinned CSV. Never pass credentials, private identifiers or project content as slugs. Unavailable tools do not block the design exercise.
 
+## Would feedback make a state change clearer?
+
+For web work, search the [built-in catalog](toolkit.json) by task. Read it directly or use the installed CLI offline.
+
+```sh
+ux-recast toolkit search "people keep tapping Export twice" --surface web
+ux-recast toolkit show button-to-progress
+ux-recast toolkit gallery --out toolkit.html
+ux-recast toolkit export button-to-progress --out export.html
+```
+
+Compare `baseline` and `avoid` before choosing a candidate. For repeated exports, first try a stable button, a duplicate request guard and a status message. Only show a percentage when real work has a measurable total. The example simulates a job. Use real completion, cancellation and failure signals in the product. Follow `access`, `reduced` and `check` when testing the chosen behavior. A search match is a proposal and supplies no evidence of improvement.
+
 ## Which action is hard to discover?
 
 ```sh

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' about:; img-src data:; form-action 'none'; base-uri 'none'">
+<title>UX Recast · UI toolkit</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #fcfcfe; color: #222130; }
+button, input, select { font: inherit; color: inherit; }
+button, select, label { cursor: pointer; }
+button { border: 0; background: none; border-radius: 8px; }
+button:hover, nav a:hover { background: #f1eff7; }
+:focus-visible { outline: 3px solid #6148da; outline-offset: 3px; }
+[hidden] { display: none !important; }
+header, .layout { margin: auto; width: min(1160px, 92%); }
+header, .tools, .views, .controls, .footer, nav a, .compact { display: flex; align-items: center; }
+header { gap: 12px; padding: 24px 0; letter-spacing: -.04em; font-size: 19px; }
+header strong { font-weight: 740; }
+header strong::after { content: "/"; margin-left: 12px; font-weight: 400; color: #aaa9b6; }
+header .logo { width: 22px; height: 24px; transform: skew(-19deg); margin-left: 4px;
+  background: linear-gradient(#372292 0 25%, transparent 25% 37%, #6850d7 37% 62%, transparent 62% 74%, #a697fc 74%); }
+header small { margin-left: auto; color: #686879; font-size: 13px; letter-spacing: 0; }
+.layout { display: grid; grid-template-columns: 242px minmax(0,1fr); gap: clamp(32px, 5vw, 72px);
+  padding: 34px 0; border-top: 1px solid #e3e3ea; }
+aside { min-width: 0; }
+input[type=search], select { width: 100%; min-height: 44px; padding: 8px 13px; font-size: 16px;
+  border: 1px solid #d8d8e2; background: white; border-radius: 10px; }
+input::placeholder { color: #6b6979; }
+.compact { display: none; }
+nav h2, .eyebrow { font-size: 11px; text-transform: uppercase; font-weight: 680; letter-spacing: .12em; }
+nav h2 { margin: 25px 10px 7px; color: #6e6c7b; }
+nav a { gap: 12px; text-decoration: none; color: #39374a; font-size: 14px; padding: 10px;
+  min-height: 43px; border-radius: 9px; margin: 1px 0; font-weight: 500; }
+nav a span { font: 12px ui-monospace, monospace; color: #747284; }
+nav a[aria-current] { background: #ece9ff; color: #4630b0; font-weight: 640; }
+nav a[aria-current] span { color: #5942cc; }
+nav a[aria-current]::after { margin-left: auto; content: ""; background: #5942cc; border-radius: 100%; width: 6px; height: 6px; }
+.eyebrow { color: #5942cc; }
+h1 { margin: 5px 0 8px; font-size: clamp(30px, 4vw, 44px); line-height: 1.15; font-weight: 680; letter-spacing: -.048em; }
+p { margin: 0; }
+#reason { color: #565365; max-width: 68ch; font-size: 17px; }
+.tools { gap: 12px; justify-content: space-between; margin: 25px 0 12px; }
+.views { padding: 3px; background: #eeedf4; border-radius: 10px; }
+.views button, #copy, .footer button { min-height: 36px; padding: 6px 14px; font-size: 14px; font-weight: 550; }
+.views [aria-pressed=true] { background: white; box-shadow: 0 1px 4px #1e164b20; }
+#copy { border: 1px solid #dcdbe5; display: flex; gap: 8px; align-items: center; }
+#copy::before { content: ""; width: 9px; height: 11px; border-radius: 2px; border: 1.5px solid;
+  box-shadow: -3px 3px 0 -1px #fcfcfe, -4px 4px 0 -1px currentColor; margin: 0 2px 3px 4px; }
+.stage { border: 1px solid #e0dfee; background: #f4f4fa; border-radius: 16px; overflow: hidden; }
+iframe, textarea { display: block; width: 100%; height: 300px; margin: 0; border: 0; }
+iframe { background: radial-gradient(circle at 1px 1px, #d4d3e5 1px, transparent 1.2px) 50% 50% / 18px 18px; }
+textarea { resize: vertical; min-height: 300px; padding: 20px; font: 13px/1.6 ui-monospace, monospace; background: #232333; color: #f6f4ff; }
+textarea:focus-visible { outline-offset: -4px; }
+.footer { padding: 8px 14px 8px 20px; background: white; gap: 12px; border-top: 1px solid #e0dfee; flex-wrap: wrap;
+  color: #514e63; font-size: 13px; justify-content: space-between; }
+.footer p { flex: 1 1 205px; }
+.controls { gap: 10px; }
+.controls label { display: flex; align-items: center; gap: 5px; min-height: 40px; }
+.controls input { accent-color: #5942cc; width: 16px; height: 16px; margin: 0; }
+.footer button { color: #4933b0; padding: 5px 9px; }
+dl { display: grid; gap: 20px 32px; grid-template-columns: 1fr 1fr; margin: 25px 0; }
+dt { font-size: 14px; font-weight: 660; margin-bottom: 4px; }
+dd, #empty { color: #555267; font-size: 14px; margin: 0; }
+dl div:last-child { grid-column: 1/-1; padding-top: 17px; border-top: 1px solid #e4e3ec; }
+#empty { padding: 15px 0; }
+#message { color: #453390; font-size: 14px; }
+#message:not(:empty) { padding: 10px 0; }
+footer { color: #6c6a7c; font-size: 12px; }
+@media(max-width: 800px) {
+  .layout { grid-template-columns: minmax(0,1fr); gap: 21px; padding-top: 18px; }
+  header { font-size: 17px; padding: 18px 0; gap: 9px; }
+  header small { font-size: 12px; }
+  .compact { display: flex; margin-top: 8px; gap: 5px; }
+  .compact button { font-size: 20px; width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid #d8d8e2; }
+  .compact select { min-width: 0; }
+  nav { display: none; }
+  #reason { font-size: 15px; }
+  .tools { margin-top: 17px; }
+  .tools button, .footer button { min-height: 44px; padding: 6px 11px; }
+  iframe { height: 244px; }
+  .footer { padding: 12px 16px 6px; gap: 4px; }
+  .controls { justify-content: space-between; width: 100%; }
+}
+@media(max-width: 540px) {
+  dl { grid-template-columns: 1fr; }
+  header small { font-size: 0; }
+  header small::before { content: "Web"; font-size: 13px; }
+  .tools { gap: 5px; }
+  .tools button { padding: 6px 9px; font-size: 13px; }
+  #copy::before { display: none; }
+}
+</style>
+</head>
+<body>
+<header><span class="logo"></span><strong>UX Recast</strong> UI toolkit <small id="count"></small></header>
+<div class="layout">
+  <aside>
+    <input id="filter" type="search" aria-label="Filter patterns" placeholder="Find a pattern or task">
+    <nav aria-label="Patterns"></nav>
+    <div class="compact">
+      <select aria-label="Choose a pattern"></select>
+      <button id="prev" aria-label="Previous pattern">←</button><button id="next" aria-label="Next pattern">→</button>
+    </div>
+    <p id="empty" role="status" hidden>No match. Try “export” or “focus”.</p>
+  </aside>
+  <main>
+    <div class="eyebrow" id="family"></div>
+    <h1 aria-live="polite"></h1>
+    <p id="reason"></p>
+    <div class="tools">
+      <div class="views" aria-label="View" role="group">
+        <button id="demo" aria-pressed="true">Preview</button>
+        <button id="code" aria-pressed="false">Source</button>
+      </div>
+      <button id="copy">Copy code</button>
+    </div>
+    <div class="stage">
+      <iframe title="Pattern example" sandbox="allow-scripts"></iframe>
+      <textarea spellcheck="false" readonly aria-label="Standalone code" hidden></textarea>
+      <div class="footer">
+        <p id="tip"></p>
+        <div class="controls">
+          <label><input type="checkbox" id="reduce">Reduce motion</label>
+          <button id="reset">Restart</button>
+        </div>
+      </div>
+    </div>
+    <p id="message" role="status"></p>
+    <dl>
+      <div><dt>Simple alternative</dt><dd id="baseline"></dd></div>
+      <div><dt>When to skip it</dt><dd id="avoid"></dd></div>
+      <div><dt>Keyboard and touch</dt><dd id="access"></dd></div>
+      <div><dt>Reduced motion</dt><dd id="reduced"></dd></div>
+      <div><dt>Test in the product</dt><dd id="check"></dd></div>
+    </dl>
+    <footer>These examples simulate local actions. Connect the chosen behavior to your product’s real state and test it before adoption.</footer>
+  </main>
+</div>
+<script type="application/json" id="data"><!--TOOLKIT_DATA--></script>
+<script>
+const q = selector => document.querySelector(selector);
+const {patterns, examples} = JSON.parse(q("#data").textContent);
+const frame = q("iframe"), source = q("textarea"), filter = q("#filter"), select = q("select");
+const number = p => String(patterns.indexOf(p) + 1).padStart(2, "0");
+const preference = matchMedia("(prefers-reduced-motion: reduce)");
+const reduce = q("#reduce");
+let current, visible;
+q("#count").textContent = patterns.length + " web patterns";
+
+function preview() {
+  // Exercise the fallback styles in the example, leaving the copyable source intact.
+  let snippet = examples[current.id];
+  if (reduce.checked && !preference.matches) {
+    snippet = snippet.replaceAll("(prefers-reduced-motion: reduce)", "(min-width: 0px)")
+                     .replaceAll("(prefers-reduced-motion: no-preference)", "(max-width: 0px)");
+  }
+  const css = "body { margin: 0; display: grid; place-items: center; min-height: 100vh; font: 16px/1.5 system-ui, sans-serif; color: #222130; } button, input { font: inherit; }";
+  frame.srcdoc = '<!doctype html><html lang="en"><meta charset="utf-8"><style>' + css +
+    '</style><body data-pattern="' + current.id + '">' + snippet + '</body></html>';
+}
+function motionSetting() {
+  reduce.checked = preference.matches;
+  reduce.disabled = preference.matches;
+  if (current) preview();
+}
+motionSetting();
+preference.addEventListener("change", motionSetting);
+reduce.onchange = preview;
+q("#reset").onclick = preview;
+
+function choose(p) {
+  if (!p) return;
+  select.value = p.id;
+  for (const a of q("nav").querySelectorAll("a")) {
+    if (a.hash === "#" + p.id) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  if (current === p) return;
+  current = p;
+  q("#family").textContent = p.family + "  /  " + number(p);
+  q("h1").textContent = p.name;
+  q("#reason").textContent = p.use;
+  q("#tip").textContent = p.try;
+  for (const field of ["avoid", "baseline", "access", "reduced", "check"]) q("#" + field).textContent = p[field];
+  q("#message").textContent = "";
+  frame.title = p.name + " example";
+  source.value = examples[p.id];
+  source.scrollTop = 0;
+  preview();
+}
+function list() {
+  const terms = filter.value.toLowerCase().trim().split(/\s+/);
+  const scores = patterns.map(p => {
+    const text = [p.id, p.name, p.family, p.use, p.keywords].join(" ").toLowerCase();
+    return terms.filter(t => text.includes(t)).length;
+  });
+  const best = Math.max(1, ...scores);
+  visible = patterns.filter((p, i) => scores[i] === best);
+  const nav = q("nav");
+  nav.replaceChildren();
+  select.replaceChildren();
+  q("#empty").hidden = !!visible.length;
+  q(".compact").hidden = !visible.length;
+  q("main").hidden = !visible.length;
+  for (const group of new Set(visible.map(p => p.family))) {
+    const h = document.createElement("h2");
+    h.textContent = group;
+    nav.append(h);
+    for (const p of visible.filter(item => item.family === group)) {
+      const a = document.createElement("a"), n = document.createElement("span");
+      n.textContent = number(p);
+      a.href = "#" + p.id;
+      a.append(n, p.name);
+      a.onclick = () => choose(p);
+      nav.append(a);
+      select.add(new Option(number(p) + "  " + p.name, p.id));
+    }
+  }
+  choose(visible.includes(current) ? current : visible[0]);
+}
+function openHash() {
+  const target = patterns.find(p => p.id === location.hash.slice(1)) || patterns[0];
+  if (!visible.includes(target)) { filter.value = ""; list(); }
+  choose(target);
+}
+function go(offset) {
+  const i = (visible.indexOf(current) + offset + visible.length) % visible.length;
+  choose(visible[i]);
+  location.hash = current.id;
+}
+filter.oninput = list;
+select.onchange = () => { location.hash = select.value; openHash(); };
+q("#prev").onclick = () => go(-1);
+q("#next").onclick = () => go(1);
+window.addEventListener("hashchange", openHash);
+function view(code) {
+  source.hidden = !code;
+  frame.hidden = q(".footer").hidden = code;
+  q("#demo").setAttribute("aria-pressed", !code);
+  q("#code").setAttribute("aria-pressed", code);
+  q("#message").textContent = "";
+}
+q("#demo").onclick = () => view(false);
+q("#code").onclick = () => view(true);
+q("#copy").onclick = async () => {
+  const selected = current;
+  try {
+    await navigator.clipboard.writeText(source.value);
+    if (current === selected) q("#message").textContent = selected.name + " code copied.";
+  } catch {
+    view(true);
+    source.focus();
+    source.select();
+    q("#message").textContent = "Code selected. Use your device’s Copy command.";
+  }
+};
+list();
+openHash();
+</script>
+</body>
+</html>

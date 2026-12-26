@@ -79,31 +79,40 @@ def words(value):
 
 
 def rank(sources, query):
-    """BM25 with boosted labels and keywords. Keep competing guidance and caveats together."""
+    """Keep competing guidance and caveats together, excluding source code."""
+    def entries():
+        for dataset, data in sources:
+            rows = csv.DictReader(io.StringIO(data.decode("utf-8-sig")))
+            fields = [k for k in rows.fieldnames or [] if not EXCLUDE.search(k)]
+            if not (LABELS | {"Keywords"}).intersection(fields):
+                raise ValueError(f"unrecognized design dataset: {dataset}")
+            for row in rows:
+                entry = {k: row[k] for k in fields if row[k]}
+                yield entry, {"dataset": dataset, "row": rows.line_num, **entry}
+
+    return {"datasets": len(sources), **rank_rows(entries(), query)}
+
+
+def rank_rows(entries, query):
+    """BM25 over (search fields, result) pairs. Only the first part affects rank."""
     terms = set(words(re.sub(r"\bdifference between\b", "", query, flags=re.I)))
     docs = []
     frequencies = Counter()
     length_sum = count = 0
-    for dataset, data in sources:
-        rows = csv.DictReader(io.StringIO(data.decode("utf-8-sig")))
-        fields = [k for k in rows.fieldnames or [] if not EXCLUDE.search(k)]
-        if not (LABELS | {"Keywords"}).intersection(fields):
-            raise ValueError(f"unrecognized design dataset: {dataset}")
-        for row in rows:
-            entry = {k: row[k] for k in fields if row[k]}
-            matched = Counter()
-            length = 0
-            for field, value in entry.items():
-                weight = 4 if field in LABELS else 3 if "Keywords" in field else 1
-                for token in words(value):
-                    length += 1
-                    if token in terms:
-                        matched[token] += weight
-            count += 1
-            length_sum += length
-            if matched:
-                frequencies.update(matched.keys())
-                docs.append((length, matched, {"dataset": dataset, "row": rows.line_num, **entry}))
+    for entry, result in entries:
+        matched = Counter()
+        length = 0
+        for field, value in entry.items():
+            weight = 4 if field in LABELS else 3 if "Keywords" in field else 1
+            for token in words(value):
+                length += 1
+                if token in terms:
+                    matched[token] += weight
+        count += 1
+        length_sum += length
+        if matched:
+            frequencies.update(matched.keys())
+            docs.append((length, matched, result))
     mean = length_sum / max(1, count)
 
     def score(doc):
@@ -115,7 +124,7 @@ def rank(sources, query):
         return relevance * (1 + log1p(len(matched)))
 
     docs.sort(key=score, reverse=True)
-    return {"datasets": len(sources), "total": len(docs), "matches": [entry for _, _, entry in docs[:5]]}
+    return {"total": len(docs), "matches": [entry for _, _, entry in docs[:5]]}
 
 
 def library(root, domain, query, finding):

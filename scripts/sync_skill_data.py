@@ -98,6 +98,17 @@ def expected_files(root: Path = ROOT) -> dict[str, bytes]:
         "tools/scripts/coverage_sketch.py": _lf(root / "skills/explore-interactions/scripts/coverage_sketch.py"),
         "tools/scripts/design_reference.py": _lf(root / "skills/explore-interactions/scripts/design_reference.py"),
     }
+    # Only named, first-party examples enter the executable preview.
+    source = root / "skills/explore-interactions"
+    catalog = _lf(source / "references/toolkit.json")
+    files["explore-interactions/references/toolkit.json"] = catalog
+    files["tools/assets/gallery.html"] = _lf(source / "assets/gallery.html")
+    for entry in json.loads(catalog)["patterns"]:
+        key = entry["id"]
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", key) or f"tools/assets/toolkit/{key}.html" in files:
+            raise ValueError(f"invalid or duplicate toolkit ID: {key!r}")
+        rel = f"assets/toolkit/{key}.html"
+        files[f"tools/{rel}"] = _lf(source / rel)
     _check_links(files)
     return files
 

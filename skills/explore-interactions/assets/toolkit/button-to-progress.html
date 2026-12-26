@@ -1,0 +1,58 @@
+<style>
+.ux-export { text-align: center; }
+.ux-export button { font: inherit; cursor: pointer; border: 0; border-radius: 2rem; min-height: 44px; }
+.ux-export .start {
+  display: block; width: 11rem; margin: auto; padding: 14px;
+  transition: width .3s ease, border-radius .3s ease;
+  background: linear-gradient(to right, var(--ux-accent, #5942cc) var(--progress, 0%), transparent 0) #222130;
+  color: white; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.ux-export .start[aria-disabled=true] { width: min(14rem, 75vw); border-radius: 12px; cursor: progress; }
+.ux-export .cancel { background: transparent; text-decoration: underline; color: inherit; }
+.ux-export .status { display: grid; place-items: center; height: 3rem; font-size: .9rem; }
+.ux-export .start[aria-disabled] + .status [role=status] { position: absolute; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) {
+  .ux-export .start { transition: none; background: #222130; }
+}
+</style>
+<div class="ux-export">
+  <button class="start" type="button">Export report</button>
+  <div class="status">
+    <span role="status"></span>
+    <button class="cancel" type="button" hidden>Cancel export</button>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.previousElementSibling;
+  const [start, cancel] = root.querySelectorAll("button");
+  const status = root.querySelector('[role="status"]');
+  let job;
+  function finish(message) {
+    clearInterval(job);
+    job = null;
+    start.removeAttribute("aria-disabled");
+    start.style.removeProperty("--progress");
+    start.textContent = "Export report";
+    if (document.activeElement === cancel) start.focus();
+    cancel.hidden = true;
+    status.textContent = message;
+  }
+  start.onclick = () => {
+    if (job != null) return;
+    start.setAttribute("aria-disabled", "true");
+    start.textContent = "Exporting 0%";
+    cancel.hidden = false;
+    status.textContent = "Export started";
+    // Demo only. Use measured work units and actual completion in the product.
+    let completed = 0;
+    job = setInterval(() => {
+      completed += 5;
+      start.textContent = "Exporting " + completed + "%";
+      start.style.setProperty("--progress", completed + "%");
+      if (completed === 100) finish("Export complete");
+    }, 150);
+  };
+  cancel.onclick = () => finish("Export cancelled");
+})();
+</script>

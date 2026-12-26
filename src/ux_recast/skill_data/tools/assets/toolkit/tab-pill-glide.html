@@ -1,0 +1,28 @@
+<style>
+.ux-period {
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); position: relative;
+  width: min(19rem, 90vw); padding: 5px; border-radius: 36px; background: #e6e3f2;
+}
+.ux-period::before {
+  content: ""; position: absolute; inset: 5px; width: calc((100% - 10px) / 3);
+  background: white; box-shadow: 0 2px 5px #211c3c20; border-radius: inherit;
+  transition: transform .32s cubic-bezier(.2,.95,.33,1.15);
+}
+.ux-period:has(label:nth-child(2) :checked)::before { transform: translateX(100%); }
+.ux-period:has(label:nth-child(3) :checked)::before { transform: translateX(200%); }
+.ux-period label {
+  display: grid; place-items: center; min-height: 44px; position: relative;
+  color: #514e62; cursor: pointer; border-radius: inherit;
+}
+.ux-period input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ux-period label:has(:checked) { color: var(--ux-accent, #5942cc); font-weight: 650; }
+.ux-period label:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ux-period::before { transition: none; } }
+@media (forced-colors: active) { .ux-period label:has(:checked) { text-decoration: underline; } }
+</style>
+<!-- Use a distinct radio group name for each instance in a form. -->
+<div class="ux-period" role="radiogroup" aria-label="Report period" dir="ltr">
+  <label><input type="radio" name="ux-period" value="day" checked>Day</label>
+  <label><input type="radio" name="ux-period" value="week">Week</label>
+  <label><input type="radio" name="ux-period" value="month">Month</label>
+</div>
