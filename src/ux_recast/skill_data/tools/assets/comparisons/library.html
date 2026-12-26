@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; form-action 'none'; base-uri 'none'">
+<title>Interaction library · UX Recast</title>
+<style>
+:root{--ink:#172f2c;--sub:#506561;--rule:#d6ddd7;--teal:#0b6457;--paper:#f8f8f3;--leaf:#e2f0e9;--mono:ui-monospace,Consolas,monospace;
+ color:var(--ink);background:var(--paper);font:15px/1.5 system-ui,-apple-system,sans-serif;accent-color:var(--teal)}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,dl,dd{margin:0}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{background:transparent;border:1px solid transparent}
+button,input,select{border-radius:7px;min-height:36px}
+button{padding:6px 12px;font-size:.91rem;font-weight:580}
+button:hover{background:#e6ece6}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:3px solid #246cc0;outline-offset:2px}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:16px;min-height:66px;padding:12px clamp(16px,3.5vw,64px);background:#122f2a;color:white}
+header strong{font-size:1.16rem;letter-spacing:-.04em}
+header svg{display:block;color:#aee4c1}
+header .divider{height:20px;width:1px;background:#55736c}
+header span{color:#cfdfd9;font-size:.93rem}
+header small{margin-left:auto;color:#c0ded0;font:12px var(--mono)}
+header small::before{content:"";display:inline-block;width:7px;height:7px;background:#9de3aa;border-radius:50%;margin-right:9px}
+.layout{display:grid;grid-template-columns:clamp(276px,25vw,358px) minmax(0,1fr);max-width:1720px;margin:auto}
+aside{padding:26px 18px;border-right:1px solid var(--rule);background:#fffefa;position:sticky;top:0;height:calc(100dvh - 66px);display:flex;flex-direction:column;gap:13px}
+.line,.filters,.actions,.switch,.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.line{justify-content:space-between}
+.eyebrow,dt,.family{font:600 11px/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--teal)}
+.eyebrow{display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:18px;height:2px;background:currentColor}
+#count,#stepCount{font:12px var(--mono);color:var(--sub)}
+#query,select{background:#fff;border:1px solid #b9c9c2;padding:9px 10px;font-size:.89rem;max-width:100%}
+#query{width:100%;padding-left:34px}
+.input{position:relative}
+.input svg{position:absolute;top:13px;left:10px;color:var(--sub)}
+.filters{display:grid;grid-template-columns:1fr .72fr;gap:6px}
+.filters select{min-width:0;width:100%}
+#results{overflow:auto;min-height:90px;padding:4px;scrollbar-width:thin;scrollbar-color:#cad8ce transparent}
+#results button{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:baseline;padding:11px 7px;border-bottom:1px solid #e6eae3;border-radius:0}
+#results button[aria-current]{background:var(--leaf);color:#064b40;border-radius:8px;border-bottom-color:transparent}
+#results button small{font:12px var(--mono);color:var(--sub)}
+#results button span{overflow-wrap:anywhere}
+#results button em{font-size:.79rem;font-weight:400;font-style:normal;display:block;color:var(--sub);margin-top:3px}
+main{min-width:0;padding:clamp(22px,3.2vw,52px) clamp(18px,4.2vw,74px) 60px;overflow-wrap:anywhere}
+:is(h1,h2){font-family:Georgia,serif;font-weight:500;line-height:1.1;letter-spacing:-.035em}
+h1{font-size:clamp(2rem,3.2vw,3.2rem);margin:.28em 0 .32em}
+h2{font-size:1.7rem;margin-bottom:12px}
+#task,#emptyReason{color:var(--sub);font-size:1.05rem;max-width:78ch}
+#reason{margin-top:8px;color:var(--teal);font-size:.9rem}
+#stage{margin:24px 0 18px;border:1px solid #bdcec6;border-radius:15px;background:white;overflow:hidden;box-shadow:0 4px 14px #13352e07}
+.toolbar{padding:13px 16px;background:#ecf1ed;border-bottom:1px solid var(--rule)}
+.switch{gap:2px;background:#d9e3dc;border-radius:9px;padding:3px}
+.switch button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #18312d1f}
+label{display:flex;align-items:center;gap:5px;font-size:.88rem}
+input[type=checkbox]{width:16px;min-height:16px}
+#preview{display:block;border:none;width:100%;background:white;height:350px}
+.controls{padding:12px;border-top:1px solid var(--rule)}
+#play,.primary{background:var(--teal);color:white}
+#play:hover,.primary:hover{background:#08493f}
+#step,.secondary{border:1px solid #c0cdc7;background:white}
+#stepCount{margin-left:auto}
+#next{padding:0 16px 12px;color:var(--sub);font-size:.87rem}
+#eventLog{padding:10px 16px;border-top:1px solid var(--rule);font-size:.9rem}
+#events{padding-left:20px;max-height:190px;overflow:auto}
+#snapshot{white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto;font:12px/1.5 var(--mono)}
+#notes{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px;margin:25px 0}
+#notes p,details p,li{margin-top:5px;color:#3c514d}
+details{border-top:1px solid var(--rule);padding:15px 0}
+summary{font-weight:600;cursor:pointer}
+details dl{margin:12px 0;border-left:2px solid #9cc8b6;padding-left:14px}
+dt,dd{display:inline}
+dd::after{content:"";display:block;margin-bottom:.35em}
+#notice{margin:22px 0 8px;padding:12px 16px;background:#ecefe6;font-size:.91rem;color:#435854;border-radius:8px}
+#empty{max-width:620px;margin:10% auto}
+#empty .actions{margin-top:20px}
+body.single .layout{display:block;max-width:1100px}
+body.single aside,body.single .switch,body.single #back{display:none}
+#back{color:var(--teal);padding:0 2px;margin-bottom:10px}
+@media(min-width:821px){#back{display:none}aside{height:100dvh}}
+@media(max-width:820px){
+ .layout{display:block} aside{position:relative;height:auto;border-bottom:1px solid var(--rule);border-right:0;padding:18px}
+ #results{max-height:212px}
+ main{padding-top:15px}header{gap:10px}header span,header .divider{display:none}
+ #notes{grid-template-columns:1fr}#stepCount{margin:0}#preview{height:430px}
+ .controls{gap:4px}.controls button{padding:5px 8px}
+}
+@media(forced-colors:active){button[aria-current],button[aria-pressed=true]{outline:2px solid Highlight}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="27" height="29" viewBox="0 0 28 30" fill="none" aria-hidden="true">
+    <path d="m3 8 11-6 11 6-11 6L3 8Zm0 7 11 6 11-6M3 22l11 6 11-6" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+  </svg>
+  <strong>UX Recast</strong><i class="divider"></i><span>Interaction library</span><small>Offline</small>
+</header>
+<div class="layout">
+  <aside aria-label="Browse examples">
+    <div class="line"><strong>Library</strong><span id="count" role="status"></span></div>
+    <div class="input">
+      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
+      <input id="query" aria-label="Search by task or problem" type="search" placeholder="Try “Export twice”" autocomplete="off">
+    </div>
+    <div class="filters">
+      <select id="family" aria-label="Filter by family"><option value="">All families</option></select>
+      <select id="surface" aria-label="Surface"></select>
+    </div>
+    <nav id="results" aria-label="Results"></nav>
+  </aside>
+  <main id="main">
+    <section id="empty" hidden>
+      <h2>No close match</h2>
+      <p id="emptyReason"></p>
+      <p id="suggestions"></p>
+      <div class="actions">
+        <button id="clear" class="primary">Clear filters</button>
+        <button id="save" class="secondary">Save local gap</button>
+      </div>
+    </section>
+    <article id="detail" hidden>
+      <button id="back">↑ Back to results</button>
+      <div class="eyebrow" id="familyName"></div>
+      <h1 id="title" tabindex="-1"></h1>
+      <p id="task"></p><p id="reason"></p>
+      <section id="stage" aria-label="Try the example">
+        <div class="line toolbar">
+          <div class="switch" role="group" aria-label="Variant">
+            <button id="plain" aria-pressed="true">Plain</button>
+            <button id="enhanced" aria-pressed="false">Enhanced</button>
+          </div>
+          <strong id="side" hidden></strong>
+          <label><input id="reduce" type="checkbox">Reduce motion</label>
+        </div>
+        <div id="host"></div>
+        <div class="controls">
+          <button id="play">Play</button><button id="step">Step</button>
+          <button id="replay">Replay</button><button id="reset">Reset</button>
+          <span id="stepCount"></span>
+        </div>
+        <p id="next" role="status"></p>
+        <details id="eventLog"><summary>Event history</summary><ol id="events"></ol><pre id="snapshot"></pre></details>
+      </section>
+      <p id="notice"></p>
+      <section id="notes" aria-label="Design choices"></section>
+      <details><summary>States and recovery</summary><div id="states"></div></details>
+      <details><summary>What to check</summary><ul id="checks"></ul></details>
+      <details><summary>Sources and evidence</summary><div id="sources"></div></details>
+    </article>
+  </main>
+</div>
+<script type="application/json" id="data"><!--DATA--></script>
+<script>
+/*MATCH*/
+/*APP*/
+</script>
+</body>
+</html>

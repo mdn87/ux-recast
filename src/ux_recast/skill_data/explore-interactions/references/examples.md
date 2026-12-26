@@ -1,5 +1,11 @@
 # From a task to a test
 
+## Return to a changed list
+
+Open a filtered record, insert a new row above it and return. Can you continue on the intended record without searching again? Compare an immediate return by stable key with the same return plus an optional change cue. Check active control, filter, exact membership, attainable reading offset and the next action independently. If the item is missing, distinguish delayed results from a confirmed removal.
+
+Use `ux-recast toolkit show return-to-record --view scenarios` for the [state table and alternatives](scenarios.json). Keep the answer and expected outcome in the design record, outside the walkthrough prompt.
+
 ## See where material was removed
 
 A visitor can see a rough stone and a polished one. Separate photos leave them guessing which corners disappeared. A good baseline pairs aligned views at the same scale and labels the differences.

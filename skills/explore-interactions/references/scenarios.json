@@ -3,7 +3,7 @@
   "revision": "1",
   "families": ["Continuity", "Feedback", "Data", "Layout", "Manipulation", "Live content", "Language and illustration", "Visual boundaries"],
   "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
-  "redirects": {},
+  "redirects": {"export-twice": "button-to-progress"},
   "provenance": {
     "author": "UX Recast",
     "license": "Apache-2.0",

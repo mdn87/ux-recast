@@ -52,8 +52,10 @@ def _validate_source(source, entry):
              and re.fullmatch("[0-9a-f]{64}", source["sha256"])
              and type(source["bytes"]) is int and source["bytes"] > 0, f"{key} pin")
     _require(source["license"] == "MIT" and _text(source["attribution"]) and _text(source["title"]), key)
-    _require(date.fromisoformat(source["retrieved"]) >= datetime.fromisoformat(source["committed"]).date(), key)
-    _require(source["readme"] is (key not in {"breadcrumb-trails", "icon-morphs"}), f"{key} README")
+    retrieved = date.fromisoformat(source["retrieved"])
+    if "committed" in source:
+        _require(retrieved >= datetime.fromisoformat(source["committed"]).date(), key)
+    _require(isinstance(source["readme"], bool), f"{key} README")
     _require(source["family"] in entry["families"] and source["disposition"] == entry["kind"], key)
     _require(entry["kind"] == "comparison" or key == entry["id"], key)
 
@@ -160,7 +162,8 @@ def _direct(catalog):
 def validate(catalog):
     """Check the release structure and links. Bundle verification checks actual file bytes."""
     try:
-        _require(catalog["schema"] == "ux-recast/scenarios@1" and catalog["revision"] == "1", "version")
+        _require(catalog["schema"] == "ux-recast/scenarios@1" and
+                 re.fullmatch(r"[1-9][0-9]*", catalog["revision"]), "version")
         _require(_strings(catalog["families"]) and len(catalog["families"]) == 8
                  and catalog["surfaces"] == _SURFACES, "filters")
         entries = _index(catalog["entries"], "id", 32)

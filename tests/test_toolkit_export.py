@@ -81,3 +81,25 @@ def test_unsafe_destination_and_invalid_input(capsys, tmp_path):
         pytest.skip("link creation unavailable")
     call(capsys, "export", "data-table", "--view", "scenarios", "--out", str(link / "out"), error="link")
     assert not (target / "out").exists()
+
+
+def test_different_release_never_implies_trusted_provenance(tmp_path, capsys):
+    dest = tmp_path / "text"
+    call(capsys, "export", "ux-writing", "--view", "scenarios", "--out", str(dest))
+    descriptor = dest / "descriptor.json"
+    data = json.loads(descriptor.read_bytes())
+    data["catalog_revision"] = "999"
+    descriptor.write_text(json.dumps(data), encoding="utf-8")
+    result = call(capsys, "verify", "--in", str(dest))
+    assert result["status"] == "unverified" and result["internal_consistency"] is True
+    assert result["behavior"] == "unmeasured"
+
+
+def test_public_preview_is_disconnected(tmp_path, capsys, monkeypatch):
+    import socket
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(socket, "create_connection", lambda *a, **k: pytest.fail("unexpected connection"))
+    result = call(capsys, "discover", "--provider", "deft", "--topic", "list-return")
+    assert result["status"] == "preview" and result["leads"] == []
+    assert result["request"]["arguments"]["query"] == "keyboard focus list"
+    assert not list(tmp_path.iterdir())

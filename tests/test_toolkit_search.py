@@ -26,6 +26,7 @@ def catalog():
 
 PRIMARY = [
     ("people keep tapping Export twice", "button-to-progress", 7),
+    ("export twice", "button-to-progress", 11),
     ("layout jump while loading", "skeleton-handoff", None),
     ("menu trigger focus return", "origin-aware-menu", None),
     ("tap pill glide", "tab-pill-glide", None),
@@ -37,7 +38,7 @@ PRIMARY = [
 NEGATIVE = [
     "filter coffee beans", "camera focus lens calibration", "export tariff policy",
     "zzyzx", "the and to", "focus", "", "pointer replacement", "glass effects",
-    "tapping twice", "Export twice", "people tapping Export", "menu focus return",
+    "tapping twice", "Export", "people tapping Export", "menu focus return",
     "coffee beans layout jump loading", "camera focus row return insertion",
     "export tariff tap twice", "not tapping Export twice", "retapping Export twice",
     "trigger focus return", "menu trigger", "save", "favorite", "focus focus focus",

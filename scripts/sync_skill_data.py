@@ -19,7 +19,24 @@ GITHUB_BASE = "https://github.com/mdn87/ux-recast/blob/main/docs/"
 
 
 def _lf(path: Path) -> bytes:
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"expected a regular source file: {path}")
     return path.read_bytes().replace(b"\r\n", b"\n")
+
+
+def compatibility_view(patterns: dict, catalog: dict) -> bytes:
+    """Keep original recipe text and stable order, but share IDs, titles and families."""
+    by_id = {entry["id"]: entry["legacy"] for entry in catalog["entries"] if "legacy" in entry}
+    projected = []
+    for pattern in patterns["patterns"]:
+        legacy = by_id.pop(pattern["id"], None)
+        if not legacy:
+            raise ValueError(f"missing or duplicate comparison for {pattern['id']}")
+        projected.append({**pattern, "name": legacy["title"], "family": legacy["family"]})
+    if by_id:
+        raise ValueError("missing legacy recipe: " + ", ".join(sorted(by_id)))
+    view = {**patterns, "patterns": projected}
+    return (json.dumps(view, ensure_ascii=False, indent=2) + "\n").encode()
 
 
 def _extract_redesign_references(text: str) -> str:
@@ -101,10 +118,19 @@ def expected_files(root: Path = ROOT) -> dict[str, bytes]:
     # Only named, first-party examples enter the executable preview.
     source = root / "skills/explore-interactions"
     catalog = _lf(source / "references/toolkit.json")
-    files["explore-interactions/references/toolkit.json"] = catalog
     files["tools/assets/gallery.html"] = _lf(source / "assets/gallery.html")
     for name in ("scenarios.json", "batu-license.txt"):
         files[f"explore-interactions/references/{name}"] = _lf(source / "references" / name)
+    references = "explore-interactions/references/"
+    scenarios = json.loads(files[references + "scenarios.json"])
+    license_text = files[references + "batu-license.txt"]
+    pin = scenarios["provenance"]["license_pin"]
+    if len(license_text) != pin["bytes"] or sha256(license_text).hexdigest() != pin["sha256"]:
+        raise ValueError("Batu license does not match the reviewed source")
+    projected = compatibility_view(json.loads(catalog), scenarios)
+    if projected != catalog:
+        raise ValueError("legacy titles or families drifted from the scenario catalog")
+    files[references + "toolkit.json"] = projected
     for name in ("library.html", "library.js", "frame.html", "runtime.js", "match.js",
                  "continuity.js", "feedback.js", "data.js", "tools.js"):
         path = source / "assets/comparisons" / name

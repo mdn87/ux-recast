@@ -790,6 +790,16 @@ class _Comparison:
         catalog, pack = deepcopy(self.catalog), self.pack
         revision = catalog["revision"]
         catalog["revision"] = str(int(revision) + 1) if re.fullmatch(r"[0-9]{1,9}", revision) else f"{revision}-next"
+        # Preserve the old evidence only in the rollback copy. Checks have to be
+        # rerun on this exact release, even for otherwise unchanged entries.
+        for entry in catalog["entries"]:
+            evidence = entry.get("evidence")
+            if evidence:
+                evidence["revision"] = catalog["revision"]
+                evidence["reason"] = "Source revision changed. Verify this candidate before adoption."
+                for field in ("status", "implementation", "rendered", "participants", "estimates"):
+                    if field in evidence:
+                        evidence[field] = "unmeasured"
         sources = {source["key"]: source for source in catalog["sources"]}
         entries = {entry["id"]: entry for entry in catalog["entries"]}
         for key, record in self.records.items():

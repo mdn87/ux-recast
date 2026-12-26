@@ -141,7 +141,8 @@ footer { color: #6c6a7c; font-size: 12px; }
 <script type="application/json" id="data"><!--TOOLKIT_DATA--></script>
 <script>
 const q = selector => document.querySelector(selector);
-const {patterns, examples} = JSON.parse(q("#data").textContent);
+/*MATCH*/
+const {patterns, examples, scenarios} = JSON.parse(q("#data").textContent);
 const frame = q("iframe"), source = q("textarea"), filter = q("#filter"), select = q("select");
 const number = p => String(patterns.indexOf(p) + 1).padStart(2, "0");
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -191,13 +192,9 @@ function choose(p) {
   preview();
 }
 function list() {
-  const terms = filter.value.toLowerCase().trim().split(/\s+/);
-  const scores = patterns.map(p => {
-    const text = [p.id, p.name, p.family, p.use, p.keywords].join(" ").toLowerCase();
-    return terms.filter(t => text.includes(t)).length;
-  });
-  const best = Math.max(1, ...scores);
-  visible = patterns.filter((p, i) => scores[i] === best);
+  const query = filter.value.trim();
+  const matches = query && window.scenarioSearch(scenarios, query, {ids: patterns.map(p => p.id)}).matches;
+  visible = query ? matches.map(m => patterns.find(p => p.id === m.id)) : patterns;
   const nav = q("nav");
   nav.replaceChildren();
   select.replaceChildren();

@@ -293,6 +293,21 @@ def test_changed_content_is_diffed_and_adopted_only_when_that_text_was_reviewed(
     assert record["sha256"] == digests(text)["sha256"] and record["revision"] == NEW
 
 
+def test_candidate_never_inherits_observations_from_the_old_revision(pack, catalog, tmp_path):
+    old = {"status": "verified", "revision": catalog["revision"], "rendered": "verified",
+           "reason": "Previous experiment", "participants": "observed", "surface": "web"}
+    catalog["entries"][0]["evidence"] = dict(old)
+    pack.change("focus-flow", FOCUS + "Preserve focus.\n", FOCUS).review("focus-flow")
+    refresh(pack, catalog, tmp_path / "out")
+    candidate = load(tmp_path / "out/candidate/scenarios.json")
+    updated = candidate["entries"][0]["evidence"]
+    assert updated["revision"] == candidate["revision"] != old["revision"]
+    assert updated["status"] == updated["rendered"] == updated["participants"] == "unmeasured"
+    assert updated["surface"] == "web" and updated["reason"] != old["reason"]
+    assert catalog["entries"][0]["evidence"] == old
+    assert load(tmp_path / "out/rollback/scenarios.json") == catalog
+
+
 def test_repinning_updates_or_drops_every_revision_specific_field(pack, catalog, tmp_path):
     catalog["sources"][0].update(committed="2026-12-24T05:28:11+03:00", utf16_units=1, retrieved="2026-12-01",
                                  attribution=f"Copyright (c) 2026 {HOLDER}", disposition="comparison")

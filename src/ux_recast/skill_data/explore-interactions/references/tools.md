@@ -8,7 +8,17 @@ Use `--file` for a local input. The optional `--live` commands make a public HTT
 
 ## Would feedback make a state change clearer?
 
-For web work, search the [built-in catalog](toolkit.json) by task. Read it directly or use the installed CLI offline.
+Use the [scenario catalog](scenarios.json) or the installed CLI offline. Compare Plain and Enhanced with the same input. Read costs, recovery, limitations and checks. Use `--surface mobile`, `desktop`, `cli`, `tui` or `custom` for written alternatives. If there is no useful match, return to the task and simplest working solution. A miss never initiates a remote request.
+
+```sh
+ux-recast toolkit search "people keep tapping Export twice" --view scenarios
+ux-recast toolkit list --view scenarios --by-source
+ux-recast toolkit gallery --view scenarios --out comparisons.html
+ux-recast toolkit export button-to-progress --view scenarios --out paired-export
+ux-recast toolkit verify --in paired-export
+```
+
+The [ten original patterns](toolkit.json) also support single-file reuse.
 
 ```sh
 ux-recast toolkit search "people keep tapping Export twice" --surface web
