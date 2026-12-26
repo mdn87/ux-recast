@@ -3,7 +3,6 @@
 Expected values live here, never in the rendered examples. Pointer and touch
 input is browser emulation, not a physical device.
 """
-import os
 import re
 from pathlib import Path
 
@@ -57,20 +56,6 @@ window.mount = (id, enhanced, history = []) => {
 };
 window.snap = () => JSON.parse(JSON.stringify(live.demo.snapshot()));
 """
-
-
-@pytest.fixture(scope="module")
-def browser():
-    pw = pytest.importorskip("playwright.sync_api")
-    with pw.sync_playwright() as driver:
-        try:
-            instance = driver.chromium.launch()
-        except pw.Error:
-            if os.environ.get("UX_RECAST_BROWSER_TESTS") == "1":
-                raise
-            pytest.skip("needs Playwright Chromium")
-        yield instance
-        instance.close()
 
 
 @pytest.fixture

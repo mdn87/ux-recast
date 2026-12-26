@@ -4,7 +4,6 @@ The harness only mounts one example and records events. Expected values live her
 example cannot pass by printing its own success message.
 """
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -44,20 +43,6 @@ window.mount = (id, enhanced, seed = [], options = {}) => {
 };
 window.swap = () => mount(demo.id, !demo.enhanced, demo.events.slice());
 """
-
-
-@pytest.fixture(scope="module")
-def browser():
-    pw = pytest.importorskip("playwright.sync_api")
-    with pw.sync_playwright() as driver:
-        try:
-            instance = driver.chromium.launch()
-        except pw.Error:
-            if os.environ.get("UX_RECAST_BROWSER_TESTS") == "1":
-                raise
-            pytest.skip("needs Playwright Chromium")
-        yield instance
-        instance.close()
 
 
 @pytest.fixture

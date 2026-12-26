@@ -1,25 +1,10 @@
 """Run the actual self-contained gallery and exported files with no network."""
 import json
-import os
 
 import pytest
 
 from ux_recast import skills, toolkit
 from ux_recast import toolkit_artifacts as art
-
-
-@pytest.fixture(scope="module")
-def browser():
-    pw = pytest.importorskip("playwright.sync_api")
-    with pw.sync_playwright() as p:
-        try:
-            b = p.chromium.launch()
-        except pw.Error:
-            if os.environ.get("UX_RECAST_BROWSER_TESTS") == "1":
-                raise
-            pytest.skip("Playwright Chromium unavailable")
-        yield b
-        b.close()
 
 
 @pytest.fixture

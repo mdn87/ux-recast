@@ -45,19 +45,9 @@ function mount([id, enhanced, history = []]) {
 """
 
 
-@pytest.fixture(scope="module")
-def browser():
-    source = SCRIPT.read_text(encoding="utf-8")
-    pw = pytest.importorskip("playwright.sync_api")
-    with pw.sync_playwright() as driver:
-        instance = driver.chromium.launch()
-        yield instance, source
-        instance.close()
-
-
 @pytest.fixture
 def page(browser):
-    instance, source = browser
+    instance, source = browser, SCRIPT.read_text(encoding="utf-8")
     tab = instance.new_page(viewport={"width": 870, "height": 740}, has_touch=True)
     errors, requests = [], []
     tab.on("pageerror", lambda error: errors.append(str(error)))

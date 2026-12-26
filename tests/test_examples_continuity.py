@@ -2,24 +2,14 @@
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import sync_playwright
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/explore-interactions/assets/comparisons/continuity.js"
 IDS = ["return-to-record", "route-return", "breadcrumb-collapse", "origin-aware-menu", "inline-preview"]
 
 
-@pytest.fixture(scope="module")
-def browser():
-    source = SCRIPT.read_text(encoding="utf-8")
-    with sync_playwright() as driver:
-        instance = driver.chromium.launch()
-        yield instance, source
-        instance.close()
-
-
 @pytest.fixture(params=[False, True], ids=["plain", "enhanced"])
 def page(browser, request):
-    instance, source = browser
+    instance, source = browser, SCRIPT.read_text(encoding="utf-8")
     p = instance.new_page(viewport={"width": 620, "height": 920}, has_touch=True, offline=True)
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))

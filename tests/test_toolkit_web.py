@@ -1,23 +1,8 @@
 """Optional Chromium tests for the offline gallery and its sandboxed examples."""
-import os
 
 import pytest
 
 from ux_recast import toolkit
-
-
-@pytest.fixture(scope="module")
-def browser():
-    pw = pytest.importorskip("playwright.sync_api")
-    with pw.sync_playwright() as driver:
-        try:
-            instance = driver.chromium.launch()
-        except pw.Error:
-            if os.environ.get("UX_RECAST_BROWSER_TESTS") == "1":
-                raise
-            pytest.skip("needs Playwright Chromium")
-        yield instance
-        instance.close()
 
 
 @pytest.fixture
