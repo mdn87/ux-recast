@@ -26,7 +26,10 @@ def test_skill_data_matches_canonical_sources_and_links_resolve():
     assert proc.returncode == 0, proc.stderr + proc.stdout
     bundle = skills.load_bundle()
     assert bundle["tool_format"] == 1
-    assert len(bundle["files"]) == 15
+    catalog = json.loads(bundle["files"]["explore-interactions/references/toolkit.json"])
+    assert "tools/assets/gallery.html" in bundle["files"]
+    for pattern in catalog["patterns"]:
+        assert f"tools/assets/toolkit/{pattern['id']}.html" in bundle["files"]
     assert len(bundle["bundle_digest"]) == 64
 
 
@@ -48,6 +51,8 @@ def test_project_sync_writes_self_contained_skills_and_repeat_is_noop(tmp_path):
         iu = repo / dest / "improve-ux" / "SKILL.md"
         assert ei.is_file() and iu.is_file()
         assert (repo / dest / "explore-interactions" / "references" / "tools.md").is_file()
+        catalog = ei.parent / "references" / "toolkit.json"
+        assert json.loads(catalog.read_bytes())["surface"] == "web"
         assert (repo / dest / "improve-ux" / "references" / "playbook-improve-ux.md").is_file()
         assert (repo / dest / "improve-ux" / "templates" / "flows.md").is_file()
         ei_text = ei.read_text(encoding="utf-8")

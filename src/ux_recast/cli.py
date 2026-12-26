@@ -23,6 +23,7 @@ Verbs mirror the Lugos scripts so a shim can forward argv unchanged:
     ux-recast lessons  match   --roles R1,R2,... [--catalog DIR] [--no-local]
     ux-recast lessons  trial   --project P --outcome ID --check FILE
     ux-recast lessons  qualify --project P --outcome ID --from Q --support ID2 [--install-local] [--catalog DIR]
+    ux-recast toolkit  <list|search|show|export|gallery> ...
     ux-recast skills   sync    [--scope project|user] [--project P] [--dry-run] [--update]
     ux-recast skills   tool    <coverage|reference> [-- ARGS...]
     ux-recast capture  cli     --steps STEPS.json --out DIR [--workspace P]
@@ -60,6 +61,7 @@ Commands:
 
   Documentation specs
     document  Prepare, render, check, measure, or trace component specs
+    toolkit   Find, preview, or export reusable UI patterns
 
   Lessons & checks
     lessons   Create, support, promote, match, trial, or qualify UX checks
@@ -435,6 +437,11 @@ def _compare(argv):
     return 0
 
 
+def _toolkit(argv):
+    from ux_recast.toolkit import main
+    return main(argv)
+
+
 def _skills(argv):
     from ux_recast import skills
     if argv and argv[0] == "tool":
@@ -498,7 +505,7 @@ def _doctor(argv):
 
 COMMANDS = {"control": _control, "packet": _packet, "review": _review, "findings": _findings, "compare": _compare,
             "rubric": _rubric, "validate": _validate, "lessons": _lessons, "document": _document,
-            "skills": _skills, "capture": _capture, "doctor": _doctor}
+            "skills": _skills, "capture": _capture, "doctor": _doctor, "toolkit": _toolkit}
 
 
 def main(argv=None):

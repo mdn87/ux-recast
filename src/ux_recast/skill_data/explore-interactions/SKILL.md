@@ -31,6 +31,8 @@ Compare proposals by what the person knows, can change and eventually commits to
 
 See [worked examples](references/examples.md) for a portable sketch with a matching table. Consult [optional design tools](references/tools.md) only for a specific unresolved question. No tool is required.
 
+For web tasks, the optional [UI toolkit](references/toolkit.json) pairs working examples with simpler alternatives. Search by the task failure, compare the baseline and skip the effect if it adds no useful feedback. Keep implementation within the requested deliverable.
+
 ## Match the requested deliverable
 
 - **Exploration or plan.** Return the comparison and the proposed path. Under UX Recast use this in Redesign stage 2 after the current flow, inside the existing pass. Put reasoning in **Alternatives considered** in `flows.md`. Give the fresh walkthrough only the proposed visible steps, controls and consequences. Keep hypotheses, predictions, alternatives and transfer tests out. Preserve direction acceptance, existing checkpoints and review limits. Leave Assess, Fix and automatic review settings alone.

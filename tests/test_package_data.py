@@ -31,22 +31,28 @@ EXPECTED = {
     "ux_recast/skill_data/explore-interactions/agents/openai.yaml",
     "ux_recast/skill_data/explore-interactions/references/examples.md",
     "ux_recast/skill_data/explore-interactions/references/tools.md",
+    "ux_recast/skill_data/explore-interactions/references/toolkit.json",
     "ux_recast/skill_data/improve-ux/SKILL.md",
     "ux_recast/skill_data/improve-ux/references/playbook-improve-ux.md",
     "ux_recast/skill_data/improve-ux/references/redesign-references.md",
+    "ux_recast/skill_data/improve-ux/references/surfaces.md",
     "ux_recast/skill_data/improve-ux/templates/brief.md",
+    "ux_recast/skill_data/improve-ux/templates/comparison-cli.example.json",
     "ux_recast/skill_data/improve-ux/templates/comparison.example.json",
     "ux_recast/skill_data/improve-ux/templates/flows.md",
     "ux_recast/skill_data/tools/assets/coverage.html",
+    "ux_recast/skill_data/tools/assets/gallery.html",
     "ux_recast/skill_data/tools/scripts/coverage_sketch.py",
     "ux_recast/skill_data/tools/scripts/design_reference.py",
 }
+EXPECTED.update(f"ux_recast/skill_data/tools/assets/toolkit/{path.name}"
+                for path in (ROOT / "skills/explore-interactions/assets/toolkit").glob("*.html"))
 
 PROBE = r"""
 import json, pathlib, sys, tempfile
 sys.path.insert(0, sys.argv[1])
 import ux_recast
-from ux_recast import rubric, contracts, skills
+from ux_recast import rubric, contracts, skills, toolkit
 from ux_recast.records import context, checks
 from ux_recast.cycle import control
 from ux_recast.providers import lugos_autowork, local_agent
@@ -60,13 +66,18 @@ with tempfile.TemporaryDirectory() as td:
     }]), encoding="utf-8")
     cov_rc = skills.run_tool("coverage", [str(cases), "--out", str(out_html)])
     cov_ok = cov_rc == 0 and out_html.is_file() and "<table" in out_html.read_text(encoding="utf-8")
+    gallery = pathlib.Path(td) / "gallery.html"
+    patterns = json.loads(bundle["files"][toolkit.CATALOG])["patterns"]
+    best = toolkit.search(patterns, "export twice")["matches"][0]["id"]
+    gallery_ok = toolkit.main(["gallery", "--out", str(gallery)]) == 0 and best in gallery.read_text(encoding="utf-8")
 print(json.dumps({
     "file": ux_recast.__file__,
     "rubric_version": rubric.version(),
     "rubric_bytes": len(rubric.read_bytes("rubric.md")),
     "schemas": sorted(k for k in contracts.KINDS if contracts.schema(k)["title"]),
     "starters": [len(context.starter(n)) > 0 for n in context.NAMES],
-    "skill_bundle_files": len(bundle["files"]),
+    "skill_bundle_files": sorted(bundle["files"]),
+    "gallery_ok": gallery_ok and best == "button-to-progress",
     "checks_match_builtin": checks.match(["list", "item", "detail", "return"], include_local=False)["matches"],
     "coverage_tool_ok": cov_ok,
 }))
@@ -114,7 +125,11 @@ class WheelPackageData(unittest.TestCase):
         self.assertGreater(payload["rubric_bytes"], 1000)
         self.assertEqual(payload["schemas"], ["check", "comparison", "documentation", "findings", "lesson", "packet", "receipt", "state", "task"])
         self.assertEqual(payload["starters"], [True, True])
-        self.assertEqual(payload["skill_bundle_files"], 15)
+        prefix = "ux_recast/skill_data/"
+        self.assertEqual(payload["skill_bundle_files"], sorted(
+            path[len(prefix):] for path in EXPECTED if path.startswith(prefix) and path != prefix + "manifest.json"
+        ))
+        self.assertTrue(payload["gallery_ok"])
         self.assertEqual(payload["checks_match_builtin"], [])
         self.assertTrue(payload["coverage_tool_ok"])
 
