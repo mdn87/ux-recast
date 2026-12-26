@@ -8,7 +8,7 @@
   let current, side, buttons = [], player, run, timer, playing = false;
   let past = [], future = [], steps = [], ready = false, waiting = false;
 
-  const text = value => typeof value === "object" ? JSON.stringify(value, null, 2) : String(value ?? "");
+  const text = value => value && typeof value === "object" ? JSON.stringify(value, null, 2) : String(value ?? "");
   function node(tag, contents) {
     const el = document.createElement(tag);
     if (contents !== undefined) el.textContent = text(contents);
@@ -30,16 +30,33 @@
   function send(type, detail = {}) {
     player?.contentWindow?.postMessage({type, run, ...detail}, "*");
   }
+  let deadline, failure = "", guided = true, selectedSurface;
+  function monitor() {
+    clearTimeout(deadline);
+    deadline = setTimeout(() => {
+      if (!player || (ready && !waiting)) return;
+      failure = "Example stopped responding. Reset to start again.";
+      waiting = false;
+      ready = false;
+      run = null;
+      player.remove();
+      player = null;
+      pause();
+    },5000);
+  }
+  function nextEvent() {
+    return future[0] || (guided && steps[past.length]);
+  }
   function labels() {
-    const next = future[0] || steps[past.length];
+    const next = nextEvent();
     q("play").textContent = playing ? "Pause" : "Play";
     q("play").disabled = !ready || (!next && !playing);
     q("step").disabled = !ready || waiting || !next;
     q("replay").disabled = !ready || !past.length;
-    q("stepCount").textContent = past.length+" / "+(past.length+future.length > steps.length
-        ? past.length+future.length : steps.length);
-    q("next").textContent = !ready ? "Loading example…" : next
-        ? "Next · " + (next.label || pretty(next.action)) : "Sequence complete. Try another action or reset.";
+    q("stepCount").textContent = past.length+" / "+(guided ? steps.length : past.length+future.length);
+    q("next").textContent = failure || (!ready ? "Loading example…" : next
+        ? "Next · " + (next.label || pretty(next.action)) : guided
+        ? "Sequence complete. Try another action or reset." : "Manual path. Continue in the example or reset.");
   }
   function pause() {
     clearTimeout(timer);
@@ -50,14 +67,15 @@
     clearTimeout(timer);
     labels();
     if (playing && ready && !waiting) {
-      if (future.length || past.length < steps.length) timer = setTimeout(advance, 1200);
+      if (nextEvent()) timer = setTimeout(advance, 1200);
       else pause();
     }
   }
   function advance() {
-    const event = future[0] || steps[past.length];
+    const event = nextEvent();
     if (!ready || waiting || !event) return;
     waiting = true;
+    monitor();
     labels();
     send("step", {event});
   }
@@ -74,24 +92,34 @@
       steps = data.steps;
       ready = true;
     } else if (data.type === "state" && ready && validEvent(data.event)) {
-      const expected = future[0] || steps[past.length];
+      const expected = nextEvent();
       const matches = expected && expected.action === data.event.action &&
           JSON.stringify(expected.value ?? null) === JSON.stringify(data.event.value ?? null);
-      if (waiting && matches) future.shift();
-      else { future = []; pause(); }
+      if (matches && waiting && future.length) {
+        future.shift();
+        if (!future.length) pause();
+      } else if (!matches || !waiting) {
+        future = [];
+        if (!matches) guided = false;
+        pause();
+      }
       waiting = false;
       const event = {...data.event, label:matches ? expected.label : pretty(data.event.action)};
       past.push(event);
       const detail = typeof data.status === "string" && data.status ? " · "+data.status : "";
       q("events").append(node("li", (event.label || event.action)+detail));
     } else return;
+    clearTimeout(deadline);
     q("snapshot").textContent = text(data.snapshot);
     schedule();
   });
   function unmount() {
+    clearTimeout(deadline);
     pause();
     ready = false;
     waiting = false;
+    steps = [];
+    failure = "";
     player = null;
     q("host").replaceChildren();
   }
@@ -113,9 +141,11 @@
     });
     player.srcdoc = frame;
     q("host").append(player);
+    monitor();
     labels();
   }
   function reset(replay) {
+    if (!replay) guided = true;
     future = replay ? [...past, ...future] : [];
     past = [];
     q("events").replaceChildren();
@@ -145,8 +175,9 @@
   reduce();
   document.addEventListener("visibilitychange", () => {if (document.hidden) pause();});
   function open(entry, chosen = "plain", focus = false) {
+    const keep = current?.id === entry.id && selectedSurface === q("surface").value;
+    selectedSurface = q("surface").value;
     current = entry;
-    side = chosen;
     for (const button of buttons) {
       if (button.dataset.id === entry.id) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
@@ -157,6 +188,11 @@
     q("title").textContent = entry.title;
     q("task").textContent = entry.task;
     q("reason").textContent = entry.reason || "";
+    if (keep) {
+      if (focus) q("title").focus();
+      return;
+    }
+    side = chosen;
     const web = entry.kind === "comparison" && q("surface").value === "web";
     const supported = entry.surfaces.includes(q("surface").value);
     q("stage").hidden = !web;
@@ -226,7 +262,7 @@
     if (chosen) {chosen.focus(); chosen.scrollIntoView({block:"nearest"});}
   };
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && document.activeElement.closest("article") && !variant) q("back").click();
+    if (e.key === "Escape" && document.activeElement?.closest("article") && !variant) q("back").click();
   });
   q("clear").onclick = () => {
     q("family").value = q("query").value = "";

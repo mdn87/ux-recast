@@ -119,11 +119,16 @@
       ownsEntry = false;
       if (active && !ctx.replaying()) ctx.emit(back);
     }, {signal:ctx.signal});
-    return open => {
-      active = open;
-      if (!open || ctx.replaying() || ownsEntry) return;
+    function ensureHistory() {
+      if (!active || ctx.replaying() || ownsEntry) return;
       history.pushState({continuity:true}, '');
       ownsEntry = true;
+    }
+    // Rebuild one departure for the final view, never an entry per replayed step.
+    ctx.onRestored?.(ensureHistory);
+    return open => {
+      active = open;
+      ensureHistory();
     };
   }
 

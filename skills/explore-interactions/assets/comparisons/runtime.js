@@ -32,10 +32,13 @@
       controller = new AbortController();
       status.setAttribute("aria-live", "off");
       const report = msg => {status.textContent = String(msg ?? "");};
+      const restored = [];
       demo = examples.get(data.id)({root, enhanced:data.variant === "enhanced", emit, report,
-        escape, reduced, signal:controller.signal, replaying:() => replay});
+        escape, reduced, signal:controller.signal, replaying:() => replay,
+        onRestored:callback => restored.push(callback)});
       for (const event of data.history) demo.act(event.action, event.value);
       replay = false;
+      for (const callback of restored) callback();
       status.setAttribute("aria-live","polite");
       send("ready",{steps:demo.steps, snapshot:demo.snapshot(), status:status.textContent});
       const resize = new ResizeObserver(() => {

@@ -105,6 +105,50 @@ def test_no_untrusted_markup_or_forged_parent(tmp_path, page):
     }""")
 
 
+def test_replay_stops_at_recorded_boundary_and_back_survives_remount(page, library):
+    from playwright.sync_api import expect
+    page.goto(library)
+    ready(page)
+    press_step(page, 1)
+    page.locator("#replay").click()
+    expect(page.locator("#events li")).to_have_count(1)
+    expect(page.locator("#play")).to_have_text("Play", timeout=2000)
+    assert page.locator("#events li").count() == 1
+    page.locator("#enhanced").click()
+    ready(page)
+    page.locator("#family").select_option("Continuity")
+    page.locator("#query").fill("return-to-record")
+    expect(page.locator("#enhanced")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#events li")).to_have_count(1)
+    page.evaluate("history.back()")
+    expect(page.frame_locator("#preview").locator("[data-results]")).to_be_visible()
+    expect(page.locator("#events li")).to_have_count(2)
+    assert page.locator("#step").is_disabled()  # manual departure from the prescribed sequence
+    page.locator("#reset").click()
+    ready(page)
+
+
+def test_stalled_preview_can_be_reset(page, library):
+    from playwright.sync_api import expect
+    page.add_init_script("""
+        if (window === parent) {
+            let first = true;
+            window.addEventListener("message", event => {
+                if (first && event.data.type === "state") {
+                    first = false;
+                    event.stopImmediatePropagation();
+                }
+            });
+        }""")
+    page.goto(library)
+    ready(page)
+    page.locator("#step").click()
+    expect(page.locator("#next")).to_contain_text("Reset", timeout=7500)
+    page.locator("#reset").click()
+    ready(page)
+    press_step(page, 1)
+
+
 def test_all_comparisons_play_in_gallery_and_from_disk(page, library, tmp_path):
     files = skills.load_bundle()["files"]
     catalog = json.loads(files[art.SCENARIOS])
