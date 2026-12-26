@@ -59,7 +59,7 @@ def _f(value):
 
 def _label(text, x, y, *, size=11, anchor="middle", cls="dim", rotate=None):
     turn = f' transform="rotate({rotate} {_f(x)} {_f(y)})"' if rotate else ""
-    return (f'<text class="{cls}" x="{_f(x)}" y="{_f(y)}" font-size="{size}" text-anchor="{anchor}"'
+    return (f'<text class="{escape(cls)}" x="{_f(x)}" y="{_f(y)}" font-size="{escape(str(size))}" text-anchor="{escape(anchor)}"'
             f'{turn}>{escape(text)}</text>')
 
 
@@ -92,7 +92,7 @@ def render_view(view, codes, where="view"):
         elif kind == "line":
             dash = {"center": ' stroke-dasharray="12 3 2 3"', "region": ' stroke-dasharray="10 4"'}.get(op.get("style"), "")
             v.add(f'<line x1="{_f(v.x(op, "x1"))}" y1="{_f(v.y(op, "y1"))}" x2="{_f(v.x(op, "x2"))}" y2="{_f(v.y(op, "y2"))}" '
-                  f'stroke="#555" stroke-width="{op.get("width", 0.7)}"{dash}/>')
+                  f'stroke="#555" stroke-width="{escape(str(op.get("width", 0.7)))}"{dash}/>')
         elif kind == "text":
             v.add(_label(op["text"], v.x(op, "x"), v.y(op, "y"), size=op.get("size", 9), anchor=op.get("anchor", "start"),
                          cls=op.get("cls", "slot")))
