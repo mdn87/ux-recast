@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ux-recast"
-version = "0.1.0.dev3"
+version = "0.1.0.dev4"
 description = "Design review, refinement, and reusable design knowledge for coding agents."
 readme = "README.md"
 license = "Apache-2.0"
@@ -54,6 +54,7 @@ where = ["src"]
   "tools/assets/comparisons/*.js",
   "tools/assets/comparisons/verified-v1.json",
   "tools/assets/comparisons/verified-v2.json",
+  "tools/assets/comparisons/verified-v3.json",
   "tools/scripts/*.py",
 ]
 

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from ux_recast import scenarios, toolkit_maintenance
+from ux_recast import scenarios, toolkit_maintenance, toolkit_suggestions
 from ux_recast import toolkit_artifacts as art
 from ux_recast.skills import load_bundle
 
@@ -81,7 +81,17 @@ def _parse(argv):
             cmd.add_argument("id")
         if name in ("export", "gallery"):
             cmd.add_argument("--out", type=Path, required=True)
-    check = commands.add_parser("verify", help="verify the local bundle or an exported folder")
+    suggest = commands.add_parser("suggest", help="compare up to three local options for a task")
+    suggest.set_defaults(view="scenarios")
+    suggest.add_argument("query", help="describe what went wrong for the person using the interface")
+    suggest.add_argument("--surface", choices=art.SURFACES, default="web")
+    suggest.add_argument("--family")
+    target = suggest.add_mutually_exclusive_group()
+    target.add_argument("--out", type=Path, help="write a new offline gallery and return direct links")
+    target.add_argument("--gallery", type=Path, help="link to an existing gallery of this release")
+    suggest.add_argument("--autowork", type=Path, metavar="REPO",
+                         help="ask Lugos Autowork for one optional comparison in this Git root")
+    check = commands.add_parser("verify", help="verify integrity of the bundle or an exported folder")
     check.add_argument("--in", type=Path, dest="folder")
     toolkit_maintenance.add_commands(commands)
     args = parser.parse_args(argv)
@@ -139,8 +149,12 @@ def _run(args, files, cat):
     if verb == "gallery":
         art.write_new(args.out, art.gallery(files, cat, surface))
         return {"out": str(args.out), "surface": surface}
-    if verb == "search":
+    if verb in ("search", "suggest"):
         result = scenarios.search(cat, args.query, surface=surface, family=args.family)
+        advice = toolkit_suggestions.recommend(args, files, cat, result)
+        if verb == "suggest":
+            return advice
+        result["suggestions"] = advice["suggestions"]
         if surface != "web":
             result.update(execution="skipped", execution_reason="Web preview unavailable on this surface.")
         return result

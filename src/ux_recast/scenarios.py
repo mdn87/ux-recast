@@ -148,12 +148,22 @@ def _validate_entry(entry, catalog):
     playable = kind == "comparison"
     _require(kind in {"comparison", "guide", "caution"}, key)
     fields = _ENTRY | ({"runtime", "variants", "fixture"} if playable else set())
+    def advice_fields(example):
+        if "advice" not in example:
+            return set()
+        advice = example["advice"]
+        _require(playable and catalog["schema"] == V2 and isinstance(advice, dict)
+                 and set(advice) == {"why", "skip_when"} and all(_text(v) for v in advice.values()),
+                 f"{key} advice")
+        return {"advice"}
+
+    fields.update(advice_fields(entry))
     if "exercises" in entry:
         _require(playable and catalog["schema"] == V2, "alternate exercises")
         fields.add("exercises")
         for extra in _index(entry["exercises"], "id").values():
             required = {"id", "title", "task", "baseline", "variation", "costs", "recovery", "limitations"}
-            _require(set(extra) == required | {"states", "checks", "intent"}
+            _require(set(extra) == required | {"states", "checks", "intent"} | advice_fields(extra)
                      and all(_text(extra[k]) for k in required) and _strings(extra["checks"])
                      and extra["intent"]["name"] == extra["title"], "exercise metadata")
             _validate_states(extra["states"], extra["id"])

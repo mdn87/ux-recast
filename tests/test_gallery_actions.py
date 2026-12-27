@@ -179,11 +179,11 @@ def test_tree_hidden_anchor_and_late_results(page, gallery, side):
     assert not f.locator("#choose-Apricot").is_visible()
     f.locator("#toggle-Q").click()
     f.locator("#toggle-Q").click()
-    berry = f.locator("#choose-Berry")
+    berry = f.locator("#row-Berry" if side == "enhanced" else "#choose-Berry")
     berry.focus()
     f.locator("#reply-1").evaluate("e=>e.click()")
     expect(berry).to_be_focused()
-    expect(f.locator("#toggle-Q")).to_have_attribute("aria-expanded","false")
+    expect(f.locator("#row-Q" if side == "enhanced" else "#toggle-Q")).to_have_attribute("aria-expanded","false")
     f.locator("#toggle-Q").click()
     f.locator("#toggle-Q").click()
     f.locator("#toggle-Q").click()
@@ -233,6 +233,8 @@ def test_board_one_edit_survives_twelve_width_changes(page, gallery, side):
         assert order() == "ACBDEF"
         expect(later).to_be_focused()
     assert "1 edit" in f.locator("#editCount").text_content()
+    page.keyboard.press("Tab")
+    expect(f.locator("#earlier-D")).to_be_focused()
     if side == "enhanced":
         rects = cards.evaluate_all("els=>els.map(e=>e.getBoundingClientRect().toJSON())")
         assert rects[0]["top"] == rects[3]["top"] < rects[4]["top"]
@@ -312,3 +314,151 @@ def test_board_drag_is_only_committed_on_drop(page, gallery):
     expect(f.locator("#sequence")).to_contain_text("A → C → B")
     f.locator("#undoMove").click()
     expect(f.locator("#sequence")).to_contain_text("A → B → C")
+
+
+@pytest.mark.parametrize("side", ["plain", "enhanced"])
+@pytest.mark.parametrize("key", ["return-to-record", "route-return", "breadcrumb-collapse", "inline-preview"])
+def test_step_owns_the_whole_keyboard_sequence(page, gallery, key, side):
+    from playwright.sync_api import expect
+
+    open_demo(page, gallery, key, side)
+    step = page.locator("#step")
+    count = page.locator("#stepCount")
+    total = int(count.text_content().split("/")[-1])
+    step.focus()
+    for n in range(1, total + 1):
+        page.keyboard.press("Enter" if n % 2 else "Space")
+        expect(count).to_have_text(f"{n} / {total}", timeout=1400)
+        expect(step).to_be_focused(timeout=500)
+        if n == 1:
+            other = page.locator("#plain" if side == "enhanced" else "#enhanced")
+            other.click()
+            page.locator("#step:enabled").wait_for()
+            expect(other).to_be_focused(timeout=500)
+            step.focus()
+
+
+@pytest.mark.parametrize("query,key,extra", [
+    ("inspect dependencies", "canvas-navigation", "dependencies"),
+    ("reverse preview", "inline-preview", "retarget"),
+    ("select a range in a tree", "tree-navigation", ""),
+    ("reorder a board", "responsive-board", ""),
+])
+def test_search_result_and_picker_survive_reopen(page, gallery, tmp_path, query, key, extra):
+    from playwright.sync_api import expect
+
+    open_demo(page, gallery, "button-to-progress", "plain")
+    page.locator("#query").fill(query)
+    page.locator("#results button").first.click()
+    anchor = f"#{key}/plain" + (f"/{extra}" if extra else "")
+    assert page.url.endswith(anchor)
+    page.reload()
+    expect(page.locator("#results [aria-current]")).to_have_attribute("data-id", key)
+    expect(page.locator("#exercise")).to_have_value(extra)
+    if not extra:
+        return
+    pair = tmp_path / key
+    assert toolkit.main(["export", key, "--view", "scenarios", "--out", str(pair)]) == 0
+    page.goto((pair / "enhanced.html").as_uri())
+    page.locator("#exercise").select_option(extra)
+    assert page.url.endswith("#" + extra)
+    page.reload()
+    expect(page.locator("#exercise")).to_have_value(extra)
+    page.locator("#exercise").select_option("")
+    assert "#" not in page.url
+    page.reload()
+    expect(page.locator("#exercise")).to_have_value("")
+
+
+def test_animated_close_never_loses_focus_or_reclaims_it_after_tab(page, gallery):
+    from playwright.sync_api import expect
+
+    f = open_demo(page, gallery, "inline-preview", "enhanced")
+    page.locator("#exercise").select_option("retarget")
+    f.locator("#openB").click()
+    close = f.locator("#dismissCard")
+    close.focus()
+    first = close.evaluate("""e=>{
+        e.click();
+        const animation=e.closest('section').getAnimations()[0];
+        animation.pause();
+        return document.activeElement.id;
+    }""")
+    assert first == "openB"
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.id") != "preview"
+    focused = page.evaluate("document.activeElement.id")
+    f.locator("#detailCard").evaluate("e=>e.getAnimations()[0].finish()")
+    expect(f.locator("#detailCard")).to_be_hidden()
+    assert page.evaluate("document.activeElement.id") == focused
+
+
+def test_narrow_ranges_offer_separate_touch_targets(page, gallery):
+    page.set_viewport_size({"width": 360, "height": 860})
+    f = open_demo(page, gallery, "linked-queue-range", "enhanced")
+    for start in (10, 20):
+        f.locator("#lo").fill(str(start))
+        f.locator("#hi").fill(str(start + 1))
+        f.locator("#apply").click()
+        for width in (360, 1200, 390):
+            page.set_viewport_size({"width": width, "height": 880})
+            f.locator("#distribution").scroll_into_view_if_needed()
+            centers = f.locator(".handle").evaluate_all("""els=>els.map(e=>{
+                const r=e.getBoundingClientRect();
+                return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.id;
+            })""")
+            assert centers == ["lower", "upper"]
+        f.locator("#lower").tap()
+        assert f.locator("#lo").input_value() == str(start)
+
+
+def test_tree_semantics_and_recovery(page, gallery):
+    from playwright.sync_api import expect
+
+    f = open_demo(page, gallery, "tree-navigation", "enhanced")
+    tree = f.get_by_role("tree")
+    assert tree.get_by_role("button").count() == 0
+    q = tree.get_by_role("treeitem", name="Q", exact=True)
+    q.press("ArrowRight")
+    expect(q).to_have_attribute("aria-busy", "true")
+    f.locator("#fail-1").tap()
+    expect(q).to_have_attribute("aria-busy", "false")
+    f.locator("#retry").tap()
+    f.locator("#empty-2").tap()
+    expect(q).to_be_focused()
+    expect(f.locator("#loadStatus")).to_have_text("Q has no children.")
+    assert tree.locator('[tabindex="0"]').count() == 1
+    q.press("ArrowLeft")
+    q.press("ArrowRight")
+    f.locator("#reply-3").tap()
+    q.press("ArrowRight")
+    expect(tree.get_by_role("treeitem", name="Quince")).to_be_focused()
+    q.locator("#toggle-Q").tap()
+    expect(q).to_be_focused()
+    assert not tree.get_by_role("treeitem", name="Quince").count()
+
+
+@pytest.mark.parametrize("side", ["plain", "enhanced"])
+def test_missing_dependency_and_invalid_edges_are_recoverable(page, gallery, side):
+    from playwright.sync_api import expect
+
+    f = open_demo(page, gallery, "canvas-navigation", side)
+    page.locator("#exercise").select_option("dependencies")
+    f.locator("#item").select_option("D")
+    f.get_by_text("Recovery cases").click()
+    f.locator("#missingItem").check(timeout=1200)
+    expect(f.locator("#item")).to_have_value("C")
+    expect(f.locator("#missingItem")).to_be_focused()
+    assert f.locator("#dependents [data-item]").all_text_contents() == ["E · Test"]
+    assert not f.locator('[data-edge*="D"], [data-pick="D"]').count()
+    expect(f.locator("#edgeWarning")).to_contain_text("D")
+    f.locator("#invalidEdges").check()
+    expect(f.locator("#edgeWarning")).to_contain_text("self-loop")
+    assert not f.locator('[data-edge="CC"], [data-item="C"], [data-item="X"]').count()
+    page.locator("#plain" if side == "enhanced" else "#enhanced").click()
+    expect(f.locator("#missingItem")).to_be_checked()
+    f.get_by_text("Recovery cases").click()
+    f.locator("#missingItem").uncheck()
+    f.locator("#invalidEdges").uncheck()
+    assert f.locator("#dependents [data-item]").count() == 2
+    expect(f.locator("#edgeWarning")).to_be_hidden()

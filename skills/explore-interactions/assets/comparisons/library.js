@@ -160,7 +160,11 @@
     mount(side, replay);
   }
   function link() {
-    if (!variant && current) history.replaceState(null, "", "#"+current.id+"/"+side+(current.exercise ? "/"+current.exercise : ""));
+    if (!current) return;
+    const fragment = variant ? current.exercise :
+      current.id+"/"+side+(current.exercise ? "/"+current.exercise : "");
+    const hash = fragment ? "#"+fragment : "";
+    if (location.hash !== hash) history.replaceState(null, "", location.href.split("#")[0]+hash);
   }
   for (const name of ["plain", "enhanced"]) q(name).onclick = () => {
     if (name !== side) {mount(name); link();}
@@ -207,7 +211,7 @@
     q("task").textContent = entry.task;
     q("reason").textContent = entry.reason || "";
     if (keep) {
-      if (focus) q("title").focus();
+      if (focus) {link(); q("title").focus();}
       return;
     }
     side = chosen;
@@ -220,6 +224,7 @@
       "Example guidance · User benefit is unmeasured.";
     if (web) reset(false); else unmount();
     q("notes").replaceChildren(...[
+      ...(entry.advice ? [["Why compare these",entry.advice.why],["When to keep it simple",entry.advice.skip_when]] : []),
       ["Plain approach",entry.baseline],["Variation",entry.variation],
       ["Trade-offs",entry.costs],["Recovery",entry.recovery],
       [web ? "Other surfaces" : "Alternative controls",
@@ -297,14 +302,23 @@
     a.download = "local-gap.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href),1000);
   };
-  q("family").onchange = q("surface").onchange = q("query").oninput = () => browse(current?.id);
-  if (variant) {
-    document.body.className = "single";
-    open(entries[0],variant,false,location.hash.slice(1));
-  } else {
+  q("family").onchange = q("surface").onchange = q("query").oninput = () => {
+    browse(current?.id); link();
+  };
+  function followLink() {
+    if (variant) {
+      document.body.className = "single";
+      open(entries[0],variant,false,location.hash.slice(1));
+      return;
+    }
+    q("family").value = q("query").value = "";
     const [id,name,exerciseId] = location.hash.slice(1).split("/");
     let key = id || "return-to-record";
     while (Object.hasOwn(catalog.redirects, key)) key = catalog.redirects[key];
     browse(key,name,Boolean(id),exerciseId);
+    if (current && (name === "plain" || name === "enhanced") && name !== side &&
+        current.kind === "comparison" && q("surface").value === "web") mount(name);
   }
+  window.addEventListener("hashchange", followLink);
+  followLink();
 })();

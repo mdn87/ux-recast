@@ -23,7 +23,7 @@ Verbs mirror the Lugos scripts so a shim can forward argv unchanged:
     ux-recast lessons  match   --roles R1,R2,... [--catalog DIR] [--no-local]
     ux-recast lessons  trial   --project P --outcome ID --check FILE
     ux-recast lessons  qualify --project P --outcome ID --from Q --support ID2 [--install-local] [--catalog DIR]
-    ux-recast toolkit  <list|search|show|export|gallery> ...
+    ux-recast toolkit  <list|search|suggest|show|export|gallery|verify> ...
     ux-recast skills   sync    [--scope project|user] [--project P] [--dry-run] [--update]
     ux-recast skills   tool    <coverage|reference> [-- ARGS...]
     ux-recast capture  cli     --steps STEPS.json --out DIR [--workspace P]

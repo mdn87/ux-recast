@@ -1,6 +1,6 @@
 {
   "schema": "ux-recast/scenarios@2",
-  "revision": "3",
+  "revision": "4",
   "families": ["Continuity", "Feedback", "Data", "Layout", "Manipulation", "Live content", "Language and illustration", "Visual boundaries"],
   "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
   "redirects": {"export-twice": "button-to-progress"},
@@ -635,6 +635,7 @@
     {
       "id": "return-to-record",
       "title": "Return to a record",
+      "advice": {"why": "A stable record key keeps an insertion from moving the next action to someone else.", "skip_when": "Skip the movement cue when nothing visible changed. Restore the record even without motion."},
       "kind": "comparison",
       "families": ["Continuity"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -823,7 +824,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "return-to-record",
         "variants": ["plain", "enhanced"],
@@ -837,6 +838,7 @@
     {
       "id": "origin-aware-menu",
       "title": "Where a menu came from",
+      "advice": {"why": "Returning to the control that opened the menu lets a keyboard user continue in place.", "skip_when": "Use a native select for a short fixed list with no custom actions."},
       "kind": "comparison",
       "families": ["Continuity", "Layout"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -964,7 +966,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "origin-aware-menu",
         "variants": ["plain", "enhanced"],
@@ -978,6 +980,7 @@
     {
       "id": "route-return",
       "title": "Navigate and return",
+      "advice": {"why": "Matching the response to the latest destination keeps a slow reply from replacing the current page.", "skip_when": "Leave out custom transitions if browser navigation already restores reading position."},
       "kind": "comparison",
       "families": ["Continuity"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -1119,7 +1122,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "route-return",
         "variants": ["plain", "enhanced"],
@@ -1133,6 +1136,7 @@
     {
       "id": "breadcrumb-collapse",
       "title": "Understand hierarchy",
+      "advice": {"why": "The ancestor trail distinguishes a parent location from the last page visited.", "skip_when": "Leave the trail expanded when all levels fit."},
       "kind": "comparison",
       "families": ["Continuity"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -1230,7 +1234,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "breadcrumb-collapse",
         "variants": ["plain", "enhanced"],
@@ -1244,6 +1248,7 @@
     {
       "id": "button-to-progress",
       "title": "Action feedback",
+      "advice": {"why": "Showing progress at the original button makes a repeated attempt easier to spot.", "skip_when": "Use a simple confirmation for instant actions. Never show a percentage without a known total."},
       "kind": "comparison",
       "families": ["Feedback"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -1489,7 +1494,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "button-to-progress",
         "variants": ["plain", "enhanced"],
@@ -1503,6 +1508,7 @@
     {
       "id": "skeleton-handoff",
       "title": "Waiting for data",
+      "advice": {"why": "Reserving the final space keeps the next control still while data loads.", "skip_when": "Use plain waiting text when the final shape is unknown."},
       "kind": "comparison",
       "families": ["Feedback"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -1682,7 +1688,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "skeleton-handoff",
         "variants": ["plain", "enhanced"],
@@ -1696,6 +1702,7 @@
     {
       "id": "recover-notice",
       "title": "Recover a notice",
+      "advice": {"why": "A persistent way to recover keeps an undo action reachable after a notice disappears.", "skip_when": "Use an inline message for a result that remains visible next to its cause."},
       "kind": "comparison",
       "families": ["Feedback", "Live content"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -1815,7 +1822,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "recover-notice",
         "variants": ["plain", "enhanced"],
@@ -1829,6 +1836,7 @@
     {
       "id": "liquid-heart",
       "title": "Read control state",
+      "advice": {"why": "A visible state change helps confirm whether a rapid second press reversed the first.", "skip_when": "Leave out the effect when the text and pressed state already explain the result."},
       "kind": "comparison",
       "families": ["Feedback"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -1920,7 +1928,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "liquid-heart",
         "variants": ["plain", "enhanced"],
@@ -1934,6 +1942,7 @@
     {
       "id": "data-table",
       "title": "Inspect a sorted table",
+      "advice": {"why": "Sorting the underlying values keeps similar looking numbers and missing values distinct.", "skip_when": "Keep the original order when it already has a meaningful sequence."},
       "kind": "comparison",
       "families": ["Data"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -2103,7 +2112,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "data-table",
         "variants": ["plain", "enhanced"],
@@ -2117,6 +2126,7 @@
     {
       "id": "date-range",
       "title": "Resolve a date",
+      "advice": {"why": "Explicit boundaries let someone correct one date without retyping both.", "skip_when": "Use a single date field when no interval is needed."},
       "kind": "comparison",
       "families": ["Data"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -2258,7 +2268,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "date-range",
         "variants": ["plain", "enhanced"],
@@ -2272,6 +2282,7 @@
     {
       "id": "series-change",
       "title": "Follow a series",
+      "advice": {"why": "Keeping identities aligned makes it possible to follow a series across a change.", "skip_when": "Use the exact table when reading a single value is the whole task."},
       "kind": "comparison",
       "families": ["Data"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -2369,7 +2380,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "series-change",
         "variants": ["plain", "enhanced"],
@@ -2383,6 +2394,7 @@
     {
       "id": "request-fit",
       "title": "Fit a long request",
+      "advice": {"why": "Keeping the request and its action accessible together reduces the need to remember hidden text.", "skip_when": "Use a simple inline form when the complete request fits comfortably."},
       "kind": "comparison",
       "families": ["Layout"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -2480,7 +2492,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "request-fit",
         "variants": ["plain", "enhanced"],
@@ -2494,6 +2506,7 @@
     {
       "id": "inline-preview",
       "title": "Preview without losing context",
+      "advice": {"why": "An anchored preview lets someone inspect an image without losing their place in the article.", "skip_when": "Open a separate detail view when the preview would cover essential context."},
       "kind": "comparison",
       "families": ["Layout", "Continuity"],
       "surfaces": ["web", "desktop", "mobile", "custom"],
@@ -2589,7 +2602,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "inline-preview",
         "variants": ["plain", "enhanced"],
@@ -2603,6 +2616,7 @@
         {
           "id": "retarget",
           "title": "Reverse a preview",
+          "advice": {"why": "Reversing from the current position keeps a new choice connected to the preview already on screen.", "skip_when": "Use immediate replacement for reduced motion or when the transition hides which record is open."},
           "task": "Open North pier. Close it and immediately choose South inlet. Dock the new record, then press Escape.",
           "baseline": "Show one detail immediately. Closing it returns to the most recent opener.",
           "variation": "Move the same card from its current position when a new command interrupts a transition.",
@@ -2707,6 +2721,7 @@
     {
       "id": "split-view",
       "title": "Control a split view",
+      "advice": {"why": "Resizable panes let someone trade space between the list and the selected detail.", "skip_when": "Stack the views when there is no room for two readable panes."},
       "kind": "comparison",
       "families": ["Layout"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -2804,7 +2819,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "split-view",
         "variants": ["plain", "enhanced"],
@@ -2818,6 +2833,7 @@
     {
       "id": "velocity-tilt",
       "title": "Cancel a drag",
+      "advice": {"why": "A reversible drag preview separates exploring a destination from committing a move.", "skip_when": "Use ordinary buttons when motion adds no information about the destination."},
       "kind": "comparison",
       "families": ["Manipulation"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -2931,7 +2947,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "velocity-tilt",
         "variants": ["plain", "enhanced"],
@@ -2945,6 +2961,7 @@
     {
       "id": "draft-commands",
       "title": "Preserve a draft",
+      "advice": {"why": "Keeping selection and undo history intact lets someone try a command without risking a draft.", "skip_when": "Use visible actions for a small command set."},
       "kind": "comparison",
       "families": ["Manipulation"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -3064,7 +3081,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "draft-commands",
         "variants": ["plain", "enhanced"],
@@ -3078,6 +3095,7 @@
     {
       "id": "canvas-navigation",
       "title": "Find an object",
+      "advice": {"why": "Shared identity across list and diagram makes a distant object easier to find again.", "skip_when": "Use just the list when position has no meaning."},
       "kind": "comparison",
       "families": ["Manipulation"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -3175,7 +3193,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "canvas-navigation",
         "variants": ["plain", "enhanced"],
@@ -3189,6 +3207,7 @@
         {
           "id": "dependencies",
           "title": "Inspect dependencies",
+          "advice": {"why": "Separate lists reveal what stops the selected task and which tasks it blocks directly. The diagram shows their direction.", "skip_when": "Keep the two lists when one or two links answer the question. Do not infer blockers from position."},
           "task": "Which tasks must finish before Build? Which are blocked immediately if you remove it? Follow Package and return.",
           "baseline": "Read the two lists. Follow a task and use Back to previous. Try a simulated removal.",
           "variation": "Use the same lists alongside a diagram. Each arrow points from a prerequisite to the task it unlocks.",
@@ -3311,6 +3330,7 @@
     {
       "id": "selection-align",
       "title": "Select and align objects",
+      "advice": {"why": "A shared selection rule keeps keyboard and rectangle selection consistent at the boundary.", "skip_when": "Use a checklist when only membership matters."},
       "kind": "comparison",
       "families": ["Manipulation"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -3466,7 +3486,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "selection-align",
         "variants": ["plain", "enhanced"],
@@ -3480,6 +3500,7 @@
     {
       "id": "live-reading",
       "title": "Read a live update",
+      "advice": {"why": "Preserving the reading anchor lets someone finish a passage while new material arrives.", "skip_when": "Follow the newest item only when the reader explicitly wants that behavior."},
       "kind": "comparison",
       "families": ["Live content"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -3577,7 +3598,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "live-reading",
         "variants": ["plain", "enhanced"],
@@ -3591,6 +3612,7 @@
     {
       "id": "media-seek",
       "title": "Navigate a timeline",
+      "advice": {"why": "A separate preview lets someone find a moment without changing playback until they commit.", "skip_when": "Use a short list of named chapters when those are the only useful destinations."},
       "kind": "comparison",
       "families": ["Live content"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -3699,7 +3721,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "media-seek",
         "variants": ["plain", "enhanced"],
@@ -3713,6 +3735,7 @@
     {
       "id": "show-consequence",
       "title": "Show a consequence",
+      "advice": {"why": "Showing the affected sheets before committing helps catch a wrong choice early.", "skip_when": "Skip the diagram when a short count fully describes the effect."},
       "kind": "comparison",
       "families": ["Language and illustration", "Data"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -3821,7 +3844,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "show-consequence",
         "variants": ["plain", "enhanced"],
@@ -3953,7 +3976,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "check_ids": ["ux-writing-1", "ux-writing-2", "ux-writing-3"],
         "implementation": "unmeasured",
@@ -4061,7 +4084,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "check_ids": ["ui-casing-1", "ui-casing-2", "ui-casing-3"],
         "implementation": "unmeasured",
@@ -4158,7 +4181,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "check_ids": ["dimensional-icons-1", "dimensional-icons-2", "dimensional-icons-3"],
         "implementation": "unmeasured",
@@ -4253,7 +4276,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "check_ids": ["blended-strokes-1", "blended-strokes-2", "blended-strokes-3"],
         "implementation": "unmeasured",
@@ -4322,7 +4345,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "check_ids": ["cursor-craft-1", "cursor-craft-2", "cursor-craft-3"],
         "implementation": "unmeasured",
@@ -4391,7 +4414,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "check_ids": ["liquid-glass-1", "liquid-glass-2", "liquid-glass-3"],
         "implementation": "unmeasured",
@@ -4403,6 +4426,7 @@
     {
       "id": "toggle-squash",
       "title": "Change a setting",
+      "advice": {"why": "Keeping label and thumb aligned makes the final state clear after rapid toggles.", "skip_when": "Use a native switch if the added motion obscures the setting."},
       "kind": "comparison",
       "families": ["Feedback"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -4516,7 +4540,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "toggle-squash",
         "variants": ["plain", "enhanced"],
@@ -4530,6 +4554,7 @@
     {
       "id": "hold-to-confirm",
       "title": "Confirm a costly action",
+      "advice": {"why": "A deliberate confirmation leaves a window to cancel an accidental press.", "skip_when": "Use a normal action with undo for inexpensive reversible changes. Always offer a non-hold option."},
       "kind": "comparison",
       "families": ["Feedback"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -4643,7 +4668,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "hold-to-confirm",
         "variants": ["plain", "enhanced"],
@@ -4657,6 +4682,7 @@
     {
       "id": "tab-pill-glide",
       "title": "Track a selected view",
+      "advice": {"why": "A visible indicator connects the selected tab to the panel it controls.", "skip_when": "Keep the indicator static when movement competes with the content."},
       "kind": "comparison",
       "families": ["Continuity"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -4759,7 +4785,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "tab-pill-glide",
         "variants": ["plain", "enhanced"],
@@ -4773,6 +4799,7 @@
     {
       "id": "search-expand",
       "title": "Find in a compact toolbar",
+      "advice": {"why": "Surfacing the active filter prevents a collapsed search field from hiding why rows disappeared.", "skip_when": "Leave search expanded if there is room and people use it often."},
       "kind": "comparison",
       "families": ["Layout"],
       "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
@@ -4908,7 +4935,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "search-expand",
         "variants": ["plain", "enhanced"],
@@ -4922,6 +4949,7 @@
     {
       "id": "magnetic-button",
       "title": "Keep the target still",
+      "advice": {"why": "Keeping the hit area still helps separate a visual cue from a change in where someone must click.", "skip_when": "Skip decoration for touch or reduced motion and keep the target fixed."},
       "kind": "comparison",
       "families": ["Visual boundaries"],
       "surfaces": ["web", "desktop", "mobile", "custom"],
@@ -5022,7 +5050,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "magnetic-button",
         "variants": ["plain", "enhanced"],
@@ -5036,6 +5064,7 @@
     {
       "id": "linked-queue-range",
       "title": "Filter a queue by wait time",
+      "advice": {"why": "A linked range and exact rows show which jobs change membership as a wait threshold moves.", "skip_when": "Use the numeric fields alone for a known cutoff or when the chart adds no context."},
       "kind": "comparison",
       "families": [
         "Data"
@@ -5201,7 +5230,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "linked-queue-range",
         "variants": [
@@ -5223,6 +5252,7 @@
     {
       "id": "specimen-inspection",
       "title": "Inspect a specimen before and after cutting",
+      "advice": {"why": "Matched views let someone check whether a feature was removed or just hidden by the viewing angle.", "skip_when": "Use labeled stills when a single known angle answers the question or the two shapes cannot be aligned."},
       "kind": "comparison",
       "families": [
         "Manipulation"
@@ -5411,7 +5441,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "specimen-inspection",
         "variants": [
@@ -5432,6 +5462,7 @@
     {
       "id": "tree-navigation",
       "title": "Select across a tree",
+      "advice": {"why": "A visible selection anchor prevents a collapsed child from silently extending a range.", "skip_when": "Use a flat list when items have no parent and child relationship."},
       "kind": "comparison",
       "families": [
         "Continuity"
@@ -5598,7 +5629,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "tree-navigation",
         "variants": [
@@ -5619,6 +5650,7 @@
     {
       "id": "responsive-board",
       "title": "Reorder a responsive board",
+      "advice": {"why": "Keeping the same order across widths lets someone edit once without losing track of the moved card.", "skip_when": "Use the ordered list when spatial position adds nothing to the task."},
       "kind": "comparison",
       "families": [
         "Layout"
@@ -5747,7 +5779,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "3",
+        "revision": "4",
         "surface": "web",
         "fixture": "responsive-board",
         "variants": [
