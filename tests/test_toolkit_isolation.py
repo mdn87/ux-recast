@@ -178,4 +178,4 @@ def test_all_comparisons_play_in_gallery_and_from_disk(page, library, tmp_path):
             ready(page)
             assert not page.locator("#events li").count()
         page.goto(library)
-    assert len(seen) == 28
+    assert len(seen) == 30

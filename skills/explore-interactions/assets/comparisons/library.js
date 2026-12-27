@@ -47,12 +47,19 @@
   function nextEvent() {
     return future[0] || (guided && steps[past.length]);
   }
+  function availability(id, disabled) {
+    const button = q(id);
+    // Native disabling drops focus. Keep the keyboard anchor through the last event.
+    button.setAttribute("aria-disabled", String(disabled));
+    button.disabled = disabled && document.activeElement !== button;
+  }
   function labels() {
     const next = nextEvent();
     q("play").textContent = playing ? "Pause" : "Play";
-    q("play").disabled = !ready || (!next && !playing);
-    q("step").disabled = !ready || waiting || !next;
-    q("replay").disabled = !ready || !past.length;
+    availability("play", !ready || (!next && !playing));
+    availability("step", !ready || !next);
+    q("step").setAttribute("aria-busy", String(waiting));
+    q("replay").disabled = !past.length && !future.length;
     q("stepCount").textContent = past.length+" / "+(guided ? steps.length : past.length+future.length);
     q("next").textContent = failure || (!ready ? "Loading example…" : next
         ? "Next · " + (next.label || pretty(next.action)) : guided
@@ -97,7 +104,7 @@
           JSON.stringify(expected.value ?? null) === JSON.stringify(data.event.value ?? null);
       if (matches && waiting && future.length) {
         future.shift();
-        if (!future.length) pause();
+        if (!future.length) playing = false;
       } else if (!matches || !waiting) {
         future = [];
         if (!matches) guided = false;
@@ -137,7 +144,7 @@
     player.title = current.title+" · "+pretty(side);
     const token = run;
     player.addEventListener("load", () => {
-      if (run === token) send("start", {id:current.id, history:past, variant:side, reduced:q("reduce").checked});
+      if (run === token) send("start", {id:current.exerciseKey, history:past, variant:side, reduced:q("reduce").checked});
     });
     player.srcdoc = frame;
     q("host").append(player);
@@ -153,16 +160,16 @@
     mount(side, replay);
   }
   function link() {
-    if (!variant && current) history.replaceState(null, "", "#"+current.id+"/"+side);
+    if (!variant && current) history.replaceState(null, "", "#"+current.id+"/"+side+(current.exercise ? "/"+current.exercise : ""));
   }
   for (const name of ["plain", "enhanced"]) q(name).onclick = () => {
     if (name !== side) {mount(name); link();}
   };
   q("play").onclick = () => {
     if (playing) pause();
-    else {playing = true; advance(); labels();}
+    else if (ready && nextEvent()) {playing = true; advance(); labels();}
   };
-  q("step").onclick = () => {pause(); advance();};
+  q("step").onclick = () => {if (ready && !waiting && nextEvent()) {pause(); advance();}};
   q("reset").onclick = () => reset(false);
   q("replay").onclick = () => reset(true);
   function reduce() {
@@ -174,10 +181,21 @@
   motion.addEventListener("change", reduce);
   reduce();
   document.addEventListener("visibilitychange", () => {if (document.hidden) pause();});
-  function open(entry, chosen = "plain", focus = false) {
-    const keep = current?.id === entry.id && selectedSurface === q("surface").value;
+  function open(base, chosen = "plain", focus = false, exerciseId) {
+    const options = base.exercises || [];
+    const extra = options.find(e => exerciseId === undefined ? e.title === base.intent : e.id === exerciseId);
+    const exercise = extra?.id || "";
+    const exerciseKey = base.id + (exercise ? "/"+exercise : "");
+    const entry = {...base,...extra,id:base.id,exercise,exerciseKey};
+    const keep = current?.exerciseKey === exerciseKey && selectedSurface === q("surface").value;
     selectedSurface = q("surface").value;
     current = entry;
+    q("empty").hidden = true;
+    q("exerciseLabel").hidden = !options.length;
+    const picker = q("exercise");
+    picker.replaceChildren(new Option(base.title,""),...options.map(e=>new Option(e.title,e.id)));
+    picker.value = exercise;
+    picker.onchange = () => {open(base,side,false,picker.value);link();};
     for (const button of buttons) {
       if (button.dataset.id === entry.id) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
@@ -221,7 +239,7 @@
     }
   }
 
-  function browse(preferred, chosen) {
+  function browse(preferred, chosen, bookmark = false, exerciseId) {
     const family = q("family").value, query = q("query").value.trim();
     const surface = q("surface").value;
     const result = query ? window.scenarioSearch(catalog,query,{surface,family:family || null}) : null;
@@ -239,18 +257,21 @@
       return btn;
     });
     q("results").replaceChildren(...buttons);
-    q("empty").hidden = !!rows.length;
-    if (!rows.length) {
+    const missing = bookmark && !rows.some(e => e.id === preferred &&
+      (!exerciseId || e.exercises?.some(extra=>extra.id===exerciseId)));
+    q("empty").hidden = !!rows.length && !missing;
+    if (!rows.length || missing) {
       unmount();
       current = null;
       q("detail").hidden = true;
-      q("emptyReason").textContent = result?.reason || "Try naming a control and what went wrong.";
+      q("emptyReason").textContent = missing ? "This bookmark does not match an example. Choose one from the list."
+        : result?.reason || "Try naming a control and what went wrong.";
       q("suggestions").textContent = (result?.families?.length ? "Try "+result.families.slice(0,2).join(" or ")+". " : "")
        + "Keep the action visible, describe its result and offer a way to recover.";
       return;
     }
     const selected = rows.find(e => e.id === preferred);
-    open(selected || rows[0], selected && chosen === "enhanced" ? "enhanced" : "plain");
+    open(selected || rows[0], selected && chosen === "enhanced" ? "enhanced" : "plain",false,exerciseId);
   }
   for (const v of ["web","desktop","mobile","cli","tui","custom"]) q("surface").add(new Option(
     ["cli","tui"].includes(v) ? v.toUpperCase() : pretty(v), v));
@@ -266,7 +287,7 @@
   });
   q("clear").onclick = () => {
     q("family").value = q("query").value = "";
-    browse(); q("query").focus();
+    browse(); link(); q("query").focus();
   };
   q("save").onclick = () => {
     const gap = {schema:"ux-recast/gap@1", surface:q("surface").value, topic:"other",
@@ -279,11 +300,11 @@
   q("family").onchange = q("surface").onchange = q("query").oninput = () => browse(current?.id);
   if (variant) {
     document.body.className = "single";
-    open(entries[0],variant);
+    open(entries[0],variant,false,location.hash.slice(1));
   } else {
-    const [id,name] = location.hash.slice(1).split("/");
+    const [id,name,exerciseId] = location.hash.slice(1).split("/");
     let key = id || "return-to-record";
     while (Object.hasOwn(catalog.redirects, key)) key = catalog.redirects[key];
-    browse(key,name);
+    browse(key,name,Boolean(id),exerciseId);
   }
 })();

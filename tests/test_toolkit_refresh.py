@@ -154,6 +154,89 @@ def load(path):
     return json.loads(path.read_text("utf-8"))
 
 
+def reviewed_files(tmp_path, *, review="accepted", remove_warning=False):
+    """A reviewed local scope with two source files. Neither is a skill."""
+    cat = load(Path("skills/explore-interactions/references/scenarios.json"))
+    repo = "example/selection"
+    root = tmp_path / "pack"
+    ledger = {"repository": repo, "license": "Apache-2.0", "notice": "Example selection authors",
+              "destinations": {"selection-list": "data-table", "selection-range": ["data-table", "linked-queue-range"]}}
+    cat["ledger"]["references"].append(ledger)
+    license_text = "Example Apache-2.0 license fixture"
+    license_pin = {"path": "COPYING", "id": ledger["license"], **digests(license_text)}
+    manifest = {"schema": "ux-recast/source-pack@2", "repository": repo, "revision": NEW,
+                "retrieved": "2026-12-27T12:00:00Z", "license": license_pin, "files": [], "reviews": {},
+                "source_review": {"status": "reviewed", "reason": "Offline fixture review."}}
+    (root / "files/src").mkdir(parents=True)
+    (root / "baseline/src").mkdir(parents=True)
+    (root / "files/COPYING").write_bytes(license_text.encode())
+    for key, target in ledger["destinations"].items():
+        path = f"src/{key}.ts"
+        before = f"// {key}\nWarning: check the anchor.\n"
+        after = "// Same implementation in two contexts.\n" + ("" if remove_warning else "Warning: check the anchor.\n")
+        pin = {"key": key, "path": path, "destination": target}
+        cat["sources"].append({**pin, **digests(before), "family": "Data", "revision": OLD, "title": key,
+                               "url": f"https://github.com/{repo}/blob/{OLD}/{path}", "retrieved": "2026-12-26",
+                               "license": ledger["license"], "attribution": ledger["notice"], "disposition": "comparison"})
+        for entry in cat["entries"]:
+            if entry["id"] in maintenance.scenarios.destinations(pin):
+                entry["sources"].append(key)
+        (root / "baseline" / path).write_bytes(before.encode())
+        (root / "files" / path).write_bytes(after.encode())
+        manifest["files"].append({**pin, **digests(after)})
+        manifest["reviews"][key] = {"disposition": review, "reason": "Review fixture", "sha256": digests(after)["sha256"]}
+    manifest["tree"] = [{"path": p["path"], "blob": p["blob"]} for p in [license_pin, *manifest["files"]]]
+    raw = json.dumps(manifest).encode()
+    (root / "pack.json").write_bytes(raw)
+    ledger["reviewed_pack"] = {"manifest_sha256": sha256(raw).hexdigest(), "revision": NEW,
+                               "keys": sorted(ledger["destinations"]), "license_sha256": license_pin["sha256"]}
+    maintenance.scenarios.validate(cat)
+    return root, cat
+
+
+def test_reviewed_pack_keeps_distinct_links_and_leaves_other_scopes_alone(tmp_path):
+    root, cat = reviewed_files(tmp_path)
+    out = tmp_path / "result"
+    result = refresh(root, cat, out)
+    assert sorted(result["staged"]) == ["selection-list", "selection-range"]
+    assert len(result["changes"]) == 2
+    assert "reviewed" in result["revision_binding"]
+    candidate = load(out / "candidate/scenarios.json")
+    maintenance.scenarios.validate(candidate)
+    assert candidate["sources"][:-2] == cat["sources"][:-2]
+    assert all(s["revision"] == NEW for s in candidate["sources"][-2:])
+    assert "reviewed_pack" not in candidate["ledger"]["references"][-1]
+    assert load(out / "rollback/scenarios.json") == cat
+
+
+@pytest.mark.parametrize("failure", ["tree", "grant", "license", "baseline", "warning", "deferred", "unreviewed"])
+def test_reviewed_pack_refuses_untrusted_or_incomplete_changes(tmp_path, failure):
+    root, cat = reviewed_files(tmp_path, review="deferred" if failure == "deferred" else "accepted",
+                               remove_warning=failure == "warning")
+    scope = cat["ledger"]["references"][-1]
+    if failure == "tree":
+        manifest = load(root / "pack.json")
+        manifest["tree"][0]["blob"] = "f" * 40
+        (root / "pack.json").write_text(json.dumps(manifest), encoding="utf-8")
+    if failure == "grant":
+        scope["reviewed_pack"]["revision"] = "f" * 40
+    if failure == "unreviewed":
+        del scope["reviewed_pack"]
+    if failure in ("tree", "grant", "unreviewed"):
+        with pytest.raises(ValueError, match="reviewed"):
+            refresh(root, cat)
+        return
+    if failure == "license":
+        (root / "files/COPYING").write_bytes(b"changed")
+    if failure == "baseline":
+        for p in (root / "baseline/src").iterdir():
+            p.write_bytes(b"wrong")
+    result = refresh(root, cat, tmp_path / "out")
+    assert not result["staged"] and not (tmp_path / "out/candidate").exists()
+    assert all(c["status"] == ("deferred" if failure == "deferred" else "quarantined")
+               for c in result["changes"])
+
+
 def test_same_content_at_a_new_revision_is_not_adopted_by_itself(pack, catalog, tmp_path):
     before = deepcopy(catalog)
     result = refresh(pack, catalog, tmp_path / "proposal")

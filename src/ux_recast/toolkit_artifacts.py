@@ -15,8 +15,11 @@ from .scenarios import BATU_NOTICE, V1
 SCENARIOS = "explore-interactions/references/scenarios.json"
 CREDITS = "explore-interactions/references/" + BATU_NOTICE
 ASSETS = "tools/assets/comparisons/"
-GROUPS = ("continuity", "data", "feedback", "tools", "queue", "inspection")
-FORMAT = "ux-recast/scenario-export@1"
+GROUPS = ("continuity", "data", "feedback", "tools", "queue", "inspection", "exercises")
+ASSET_NAMES = ("library.html", "library.js", "frame.html", "runtime.js", "match.js",
+               "verified-v1.json", "verified-v2.json", *(group + ".js" for group in GROUPS))
+LEGACY_FORMAT = "ux-recast/scenario-export@1"
+FORMAT = "ux-recast/scenario-export@2"
 SURFACES = ("web", "desktop", "mobile", "cli", "tui", "custom")
 
 
@@ -66,7 +69,9 @@ def _payloads(files, catalog, entry, surface):
         credits.append(files[CREDITS].decode("utf-8"))
     for group in catalog.get("ledger", {}).get("references", []):
         if set(group["destinations"]).intersection(entry["sources"]):
-            credits.append(files[CREDITS].decode("utf-8") if group["notice"] == BATU_NOTICE else group["notice"])
+            notice = files[CREDITS].decode("utf-8") if group["notice"] == BATU_NOTICE else group["notice"]
+            if notice not in credits:
+                credits.append(notice)
     details = [f"# {title}", f"Surface · {surface}", entry["task"]]
     if mode["execution"] == "web":
         details.append("Open plain.html or enhanced.html locally. Use Step, Play or the example controls.")
@@ -75,6 +80,11 @@ def _payloads(files, catalog, entry, surface):
     for key in ("baseline", "variation", "costs", "recovery", "limitations"):
         value = entry[key]
         details += ["## " + key.title(), value]
+    for extra in entry.get("exercises", []):
+        details += ["## " + extra["title"], extra["task"], extra["baseline"], extra["variation"],
+                    extra["costs"], extra["recovery"], extra["limitations"]]
+        if mode["execution"] == "web":
+            details.append(f"Open [Plain](plain.html#{extra['id']}) or [Enhanced](enhanced.html#{extra['id']}).")
     details.append("## Alternative controls")
     for target, advice in entry["alternatives"].items():
         if surface in ("web", target):
@@ -88,6 +98,9 @@ def _payloads(files, catalog, entry, surface):
         "NOTICE.txt": (b"UX Recast | Apache-2.0 | https://github.com/mdn87/ux-recast\n"
                        + "\n".join(credits).encode("utf-8") + b"\n"),
     }
+    for extra in entry.get("exercises", []):
+        for part in ("checks", "states"):
+            result[f"{extra['id']}-{part}.json"] = _json(extra[part])
     if mode["execution"] == "web":
         for side in ("plain", "enhanced"):
             result[side + ".html"] = gallery(files, catalog, surface, entry=entry, variant=side).encode()
@@ -96,12 +109,19 @@ def _payloads(files, catalog, entry, surface):
 
 def build(files, catalog, entry, surface):
     content = _payloads(files, catalog, entry, surface)
+    legacy = catalog["schema"] == V1 or catalog["revision"] in ("1", "2")
     descriptor = {
-        "schema": FORMAT, "catalog_revision": catalog["revision"], "id": entry["id"],
+        "schema": LEGACY_FORMAT if legacy else FORMAT, "catalog_revision": catalog["revision"], "id": entry["id"],
         "surface": surface, "variants": sorted(p[:-5] for p in content if p.endswith(".html")),
         "fixture_revision": hashlib.sha256(_json(entry)).hexdigest(),
         **execution(entry, surface), "files": _fingerprints(content),
     }
+    if not legacy:
+        assets = {k: files[k] for k in [CREDITS, *(ASSETS + n for n in ASSET_NAMES)] if k in files}
+        release = {"catalog": catalog, "assets": _fingerprints(assets)}
+        descriptor["release_sha256"] = hashlib.sha256(_json(release)).hexdigest()
+        descriptor["sources"] = {s["key"]: hashlib.sha256(_json(s)).hexdigest()
+                                 for s in catalog["sources"] if s["key"] in entry["sources"]}
     return {**content, "descriptor.json": _json(descriptor)}
 
 
@@ -168,13 +188,19 @@ def verify(path, files, catalog):
     _check_path(path)
     if not path.is_dir():
         raise ValueError("expected an export directory")
-    desc = json.loads(_read_regular(path / "descriptor.json", 65536))
-    if (not isinstance(desc, dict) or desc.get("schema") != FORMAT
+    raw = _read_regular(path / "descriptor.json", 65536)
+    desc = json.loads(raw)
+    if (not isinstance(desc, dict) or desc.get("schema") not in (LEGACY_FORMAT, FORMAT)
             or desc.get("surface") not in SURFACES or not isinstance(desc.get("files"), dict)
             or not isinstance(desc.get("id"), str) or not desc.get("catalog_revision")):
         raise ValueError("invalid export descriptor")
     names = set(desc["files"])
     required = {"README.md", "checks.json", "states.json", "NOTICE.txt"}
+    if desc["catalog_revision"] == catalog["revision"]:
+        for entry in catalog["entries"]:
+            if entry["id"] == desc["id"]:
+                required.update(f"{e['id']}-{part}.json" for e in entry.get("exercises", [])
+                                for part in ("checks", "states"))
     if (names not in (required, required | {"plain.html", "enhanced.html"})
             or {f.name for f in path.iterdir()} != names | {"descriptor.json"}):
         raise ValueError("unexpected file set")
@@ -184,19 +210,19 @@ def verify(path, files, catalog):
     result = {"checked": sorted(names), "behavior": "unmeasured", "id": desc["id"],
               "internal_consistency": True, "export_revision": desc["catalog_revision"]}
     if desc["catalog_revision"] != catalog["revision"]:
-        if desc["catalog_revision"] == "1" and ASSETS + "verified-v1.json" in files:
-            # Frozen hashes of the original release's trusted descriptors. These
-            # bind the complete payload list above, including both offline pages.
-            pins = json.loads(files[ASSETS + "verified-v1.json"])
+        revision = desc["catalog_revision"]
+        if revision in ("1", "2") and ASSETS + f"verified-v{revision}.json" in files:
+            # Each frozen descriptor binds every payload, including both offline pages.
+            pins = json.loads(files[ASSETS + f"verified-v{revision}.json"])
             expected = pins.get(desc["id"], {}).get(desc["surface"])
-            if expected != hashlib.sha256(_json(desc)).hexdigest():
-                raise ValueError("export differs from trusted v1 release")
+            if expected != hashlib.sha256(raw).hexdigest():
+                raise ValueError(f"export differs from trusted v{revision} release")
             return {**result, "status": "verified"}
         return {**result, "status": "unverified", "reason": "Trusted catalog revision unavailable."}
     entry = next((x for x in catalog["entries"] if x["id"] == desc["id"]), None)
     if entry is None:
         raise ValueError("unknown trusted entry")
     expected = build(files, catalog, entry, desc["surface"])
-    if desc != json.loads(expected.pop("descriptor.json")) or payloads != expected:
+    if raw != expected.pop("descriptor.json") or payloads != expected:
         raise ValueError("export differs from trusted local reproduction")
     return {**result, "status": "verified"}

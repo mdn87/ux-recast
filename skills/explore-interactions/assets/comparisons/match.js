@@ -9,11 +9,13 @@
   }
 
   function lookup(catalog, name) {
+    const ids = [];
     for (const entry of catalog.entries) {
       const terms = [entry.id, entry.title, ...entry.sources];
       if (entry.legacy) terms.push(entry.legacy.title);
-      if (terms.some(t => tokens(t, catalog.matching).join(" ") === name)) return entry.id;
+      if (terms.some(t => tokens(t, catalog.matching).join(" ") === name)) ids.push(entry.id);
     }
+    if (ids.length) return ids;
     let key = name.replaceAll(" ", "-");
     const seen = new Set();
     while (Object.hasOwn(catalog.redirects, key)) {
@@ -21,7 +23,7 @@
       seen.add(key);
       key = catalog.redirects[key];
     }
-    return seen.size ? key : null;
+    return seen.size ? [key] : null;
   }
 
   function concepts(raw, spec) {
@@ -92,11 +94,11 @@
       if (family && !families.some(f => f.toLowerCase() === family.toLowerCase())) continue;
       let best = {score: 0};
       if (direct) {
-        if (entry.id !== direct) continue;
+        if (!direct.includes(entry.id)) continue;
         best = {score: scoring.exact, intent: entry.title, reason: "Exact catalog lookup."};
       } else {
         if (conflict || entry.kind === "caution" || contains(words, entry.exclusions)) continue;
-        for (const rule of entry.intents) {
+        for (const rule of entry.intents.concat((entry.exercises || []).map(e => e.intent))) {
           if (rule.required.some(group => group.some(w => present.has(w)))) hints.push(...entry.families);
           const candidate = rank(rule, words, present, scoring);
           if (candidate.score > best.score) best = candidate;
@@ -124,7 +126,7 @@
       reason = words.length ? "No local task recognized for “" + words[0] + "”." : "No task terms found.";
       reason += " Clear filters, browse a family or record a gap.";
     }
-    return {matches: matches.slice(0, scoring.limit), total: matches.length,
+    return {matches: direct ? matches : matches.slice(0, scoring.limit), total: matches.length,
       families: [...new Set(hints)].slice(0, 2), reason: reason + skipped};
   };
 })();

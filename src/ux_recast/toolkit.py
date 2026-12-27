@@ -69,8 +69,10 @@ def _parse(argv):
         cmd = commands.add_parser(name, help=text)
         cmd.add_argument("--view", choices=("patterns", "scenarios"), default="patterns")
         cmd.add_argument("--surface", default="web", choices=art.SURFACES)
-        if name in ("list", "show"):
+        if name in ("list", "show", "export"):
             cmd.add_argument("--by-source", action="store_true")
+        if name == "export":
+            cmd.add_argument("--destination", help="scenario ID when exporting a shared source")
         if name in ("list", "search"):
             cmd.add_argument("--family")
         if name == "search":
@@ -83,6 +85,8 @@ def _parse(argv):
     check.add_argument("--in", type=Path, dest="folder")
     toolkit_maintenance.add_commands(commands)
     args = parser.parse_args(argv)
+    if getattr(args, "destination", None) and not getattr(args, "by_source", False):
+        parser.error("--destination requires --by-source")
     if (getattr(args, "view", "") == "patterns" and
             (getattr(args, "by_source", False) or getattr(args, "family", None)
              or (args.command != "search" and args.surface != "web"))):
@@ -155,7 +159,16 @@ def _run(args, files, cat):
         source = next((s for s in sources if s["key"] == key), None)
         if not source:
             raise ValueError(f"unknown source {key!r}")
-        key = source["destination"]
+        targets = scenarios.destinations(source)
+        choice = getattr(args, "destination", None)
+        if len(targets) > 1 and verb == "show":
+            return {"source": source, "entries": [_one(entries, t) for t in targets],
+                    "surface": surface, "total": len(targets)}
+        if choice is None and len(targets) == 1:
+            choice = targets[0]
+        if choice not in targets:
+            raise ValueError(f"choose --destination from {', '.join(targets)}")
+        key = choice
     else:
         aliases = cat.get("redirects", {})
         seen = set()
@@ -177,7 +190,7 @@ def main(argv):
     args = _parse(argv)
     try:
         files = load_bundle()["files"]
-        catalog = json.loads(files[art.SCENARIOS])
+        catalog = toolkit_maintenance.parse_json(files[art.SCENARIOS], "scenarios.json")
         scenarios.validate(catalog)
         if getattr(args, "view", None) == "patterns":
             return _legacy(args, files, catalog)

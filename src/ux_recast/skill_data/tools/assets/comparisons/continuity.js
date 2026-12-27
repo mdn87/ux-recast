@@ -626,7 +626,7 @@
       paint();
       if (restore && old) old.focus();
     }
-    function show(key, pointer) {
+    function show(key, pointer, direct = false) {
       owner = key;
       candidate = null;
       hover = pointer;
@@ -642,7 +642,7 @@
       panel.hidden = false;
       position();
       cue(panel,'unfold');
-      if (!pointer) panel.querySelector('[aria-pressed=true]').focus();
+      if (direct && !pointer) panel.querySelector('[aria-pressed=true]').focus();
       say('Choose ' + (key === 'sort' ? 'a sort order.' : 'a layout.'));
     }
     paint();
@@ -697,11 +697,12 @@
       steps:[step('Open sort','toggle','sort'),step('Switch to view','toggle','view'),
         step('Dismiss','close'),step('Open view again','toggle','view'),step('Use list','select','List'),
         step('Return to view','toggle','view'),step('Use grid','select','Grid')],
-      act(action, value) {
+      act(action, value, origin = 'direct') {
+        const direct = origin === 'direct';
         const valid = value === 'sort' || value === 'view';
         if (action === 'toggle' && valid) {
-          if (owner === value && !hover) { close(true); say('Choices closed.'); }
-          else show(value,false);
+          if (owner === value && !hover) { close(direct); say('Choices closed.'); }
+          else show(value,false,direct);
         } else if (action === 'hover' && valid) {
           if (owner && !hover) return;
           candidate = value;
@@ -712,12 +713,12 @@
           show(candidate,true);
         } else if (action === 'select' && owner && choices[owner].includes(value)) {
           selected[owner] = value;
-          close(true);
+          close(direct);
           say('Showing ' + selected.view.toLowerCase() + ', ' + selected.sort.toLowerCase() + ' first.');
         } else if (action === 'close' || action === 'leave') {
-          close(action === 'close' && !hover);
+          close(direct && action === 'close' && !hover);
           say('Choices closed.');
-        } else if (action === 'next' && owner) {
+        } else if (action === 'next' && owner && direct) {
           const [a,b] = panel.children;
           (document.activeElement === a ? b : a).focus();
         }

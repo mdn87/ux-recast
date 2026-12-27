@@ -46,6 +46,15 @@ def _index(rows, field, count=None):
     return dict(zip(keys, rows))
 
 
+def destinations(source):
+    value = source["destination"]
+    if isinstance(value, str):
+        return (value,)
+    _require(_strings(value, pattern=_SLUG) and len(value) > 1 and value == sorted(value),
+             "shared destinations must be distinct and sorted")
+    return tuple(value)
+
+
 def _references(ledger, entries, sources):
     """The release inventory is reviewed separately from the content it describes."""
     _require(ledger["schema"] == "ux-recast/source-ledger@1"
@@ -59,9 +68,16 @@ def _references(ledger, entries, sources):
                  and isinstance(group["destinations"], dict) and group["destinations"], "reference scope")
         _require((repo == BATU) == (group["notice"] == BATU_NOTICE)
                  and (repo != BATU or group["license"] == "MIT"), "reference notice")
+        if "reviewed_pack" in group:
+            pin = group["reviewed_pack"]
+            _require(_strings(pin["keys"], pattern=_SLUG)
+                     and set(pin["keys"]) <= group["destinations"].keys()
+                     and re.fullmatch("[0-9a-f]{40}", pin["revision"])
+                     and all(re.fullmatch("[0-9a-f]{64}", pin[field])
+                             for field in ("manifest_sha256", "license_sha256")), "reviewed pack")
         for key, destination in group["destinations"].items():
-            _require(key not in references and key in sources and destination in entries
-                     and sources[key]["destination"] == destination, "source destination")
+            _require(key not in references and key in sources and sources[key]["destination"] == destination
+                     and all(target in entries for target in destinations(sources[key])), "source destination")
             references[key] = group
     _require(references.keys() == sources.keys(), "reference inventory")
     return references
@@ -132,6 +148,16 @@ def _validate_entry(entry, catalog):
     playable = kind == "comparison"
     _require(kind in {"comparison", "guide", "caution"}, key)
     fields = _ENTRY | ({"runtime", "variants", "fixture"} if playable else set())
+    if "exercises" in entry:
+        _require(playable and catalog["schema"] == V2, "alternate exercises")
+        fields.add("exercises")
+        for extra in _index(entry["exercises"], "id").values():
+            required = {"id", "title", "task", "baseline", "variation", "costs", "recovery", "limitations"}
+            _require(set(extra) == required | {"states", "checks", "intent"}
+                     and all(_text(extra[k]) for k in required) and _strings(extra["checks"])
+                     and extra["intent"]["name"] == extra["title"], "exercise metadata")
+            _validate_states(extra["states"], extra["id"])
+            _validate_intent(extra["intent"], extra["id"])
     if "legacy" in entry:
         fields.add("legacy")
         old = entry["legacy"]
@@ -144,7 +170,7 @@ def _validate_entry(entry, catalog):
         _require(_strings(entry[field]) and set(entry[field]) <= set(catalog[field]), f"{key} {field}")
     _require("web" in entry["surfaces"] and set(entry["alternatives"]) == set(entry["surfaces"]) - {"web"}
              and all(_text(v) for v in entry["alternatives"].values()), f"{key} alternatives")
-    mapped = [s["key"] for s in catalog["sources"] if s["destination"] == key]
+    mapped = [s["key"] for s in catalog["sources"] if key in destinations(s)]
     _require(_strings(entry["sources"], empty=catalog["schema"] == V2 or "legacy" in entry)
              and set(mapped) == set(entry["sources"]), f"{key} sources")
     _require(_strings(entry["checks"]), key)
@@ -179,12 +205,17 @@ def _tokens(text, spec):
 def _direct(catalog):
     names = {}
     for entry in catalog["entries"]:
-        terms = [entry["id"], entry["title"], *entry["sources"]]
+        terms = [entry["id"], entry["title"]]
         if "legacy" in entry:
             terms.append(entry["legacy"]["title"])
         for term in terms:
             name = " ".join(_tokens(term, catalog["matching"]))
-            _require(name and names.setdefault(name, entry["id"]) == entry["id"], "ambiguous lookup")
+            ids = (entry["id"],)
+            _require(name and names.setdefault(name, ids) == ids, "ambiguous lookup")
+    for source in catalog["sources"]:
+        name = " ".join(_tokens(source["key"], catalog["matching"]))
+        ids = destinations(source)
+        _require(name and names.setdefault(name, ids) == ids, "ambiguous source lookup")
     for old in catalog["redirects"]:
         target = old
         seen = set()
@@ -192,8 +223,8 @@ def _direct(catalog):
             _require(target not in seen, "redirect cycle")
             seen.add(target)
             target = catalog["redirects"][target]
-        _require(target in names.values() and old.replace("-", " ") not in names, "invalid redirect")
-        names[old.replace("-", " ")] = target
+        _require((target,) in names.values() and old.replace("-", " ") not in names, "invalid redirect")
+        names[old.replace("-", " ")] = (target,)
     return names
 
 
@@ -215,7 +246,10 @@ def validate(catalog):
         if uses_batu(catalog):
             _require(re.fullmatch("[0-9a-f]{64}", provenance["license_pin"]["sha256"]), "license pin")
         for key, source in sources.items():
-            _validate_source(source, entries[source["destination"]], references.get(key))
+            targets = destinations(source)
+            _require(not legacy or len(targets) == 1, "v1 has one destination per source")
+            for target in targets:
+                _validate_source(source, entries[target], references.get(key))
         for entry in entries.values():
             _validate_entry(entry, catalog)
         if legacy:
@@ -309,14 +343,14 @@ def search(catalog, query, *, surface="web", family=None, ids=None):
         if family and family.lower() not in (f.lower() for f in families):
             continue
         if direct:
-            if direct != key:
+            if key not in direct:
                 continue
             score, intent, reason = scoring["exact"], entry["title"], "Exact catalog lookup."
         else:
             if conflict or entry["kind"] == "caution" or _contains(words, entry["exclusions"]):
                 continue
             score = 0
-            for rule in entry["intents"]:
+            for rule in entry["intents"] + [e["intent"] for e in entry.get("exercises", [])]:
                 if any(not present.isdisjoint(group) for group in rule["required"]):
                     hints.extend(entry["families"])
                 points, why = _rank(rule, words, present, scoring)
@@ -344,5 +378,6 @@ def search(catalog, query, *, surface="web", family=None, ids=None):
         unknown = next(iter(words), None)
         reason = (f'No local task recognized for “{unknown}”.' if unknown else "No task terms found.")
         reason += " Clear filters, browse a family or record a gap."
-    return {"matches": matches[:scoring["limit"]], "total": len(matches), "families": list(dict.fromkeys(hints))[:2],
+    return {"matches": matches if direct else matches[:scoring["limit"]], "total": len(matches),
+            "families": list(dict.fromkeys(hints))[:2],
             "reason": reason + (" " + skipped if skipped else "")}

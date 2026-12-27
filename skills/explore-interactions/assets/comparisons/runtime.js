@@ -6,6 +6,7 @@
   const reduced = () => motion.matches || extraReduction;
   function motionChanged() {
     document.documentElement.dataset.reduced = String(reduced());
+    demo?.motionChanged?.(reduced());
     if (reduced()) document.getAnimations().forEach(a => a.cancel());
   }
   motion.addEventListener("change", motionChanged);
@@ -16,10 +17,10 @@
   function publish(event) {
     send("state", {event, snapshot:demo.snapshot(), status:status.textContent});
   }
-  function emit(action, value = null) {
+  function emit(action, value = null, origin = "direct") {
     if (replay || !demo || typeof action !== "string") return;
     const event = structuredClone({action, value});
-    demo.act(action, value);
+    demo.act(action, value, origin);
     publish(event);
   }
   window.addEventListener("message", ({source, data}) => {
@@ -36,7 +37,7 @@
       demo = examples.get(data.id)({root, enhanced:data.variant === "enhanced", emit, report,
         escape, reduced, signal:controller.signal, replaying:() => replay,
         onRestored:callback => restored.push(callback)});
-      for (const event of data.history) demo.act(event.action, event.value);
+      for (const event of data.history) demo.act(event.action, event.value, "restore");
       replay = false;
       for (const callback of restored) callback();
       status.setAttribute("aria-live","polite");
@@ -51,7 +52,7 @@
         extraReduction = data.reduced === true;
         motionChanged();
       } else if (data.type === "step" && typeof data.event?.action === "string") {
-        emit(data.event.action, data.event.value);
+        emit(data.event.action, data.event.value, "guided");
       }
     }
   });
