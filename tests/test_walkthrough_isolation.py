@@ -30,6 +30,34 @@ def checkpoint(root, legacy):
                                      "--affected", "invoices", "--task", str(root / "task.json")])["run_id"]
 
 
+def test_only_visible_fixture_values_survive_without_screenshots(tmp_path):
+    import runpy
+    from pathlib import Path
+    from ux_recast.providers.lugos_autowork_evidence import project
+
+    cycle = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/fixture_cycle.py"))
+    steps = []
+    for index in range(8):
+        shot = f"step-{index}.png"
+        (tmp_path / shot).write_bytes(png())
+        steps.append({"step": f"step-{index}", "visible_text": "same page " * 200, "screenshot": shot,
+                      "name": "private-name", "email": "private-address", "request": "private-body",
+                      "visible_contact_fields": {"Your name": "Alex Morgan" if index == 6 else "",
+                                                 "Email address": "alex@" if index == 6 else "",
+                                                 "What do you need help with?": "private-value",
+                                                 "Password": "private-secret"}})
+    (tmp_path / "flow.json").write_text(json.dumps(steps))
+    cycle["bundle_evidence"](tmp_path, tmp_path, {"flow": "ok"})
+    evidence = json.loads((tmp_path / "evidence.json").read_bytes())
+    assert len(evidence["screenshots"]) == 5
+    result = project(evidence, [], plan=False)["observations"]
+    assert "private-" not in json.dumps(result)
+    assert result[6]["visible_contact_fields"] == {"Your name": "Alex Morgan", "Email address": "alex@",
+                                                 "What do you need help with?": "[redacted]"}
+    assert result[7]["visible_contact_fields"]["Your name"] == ""
+    assert len(result[6]["visible_text"]) <= 600
+
+
 def png(comment=None):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
