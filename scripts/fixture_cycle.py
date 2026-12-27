@@ -120,12 +120,16 @@ def run_flow_tests(work, page, evidence_dir):
 
 def bundle_evidence(work, run_dir, outcomes):
     """Observations from every test, screenshots from failing tests first, within the packet caps."""
+    from ux_recast.providers.lugos_autowork_evidence import visible_contact_fields
+
     observations = []
     for name in sorted(outcomes):
         obs_file = run_dir / f"{name}.json"
         steps = json.loads(obs_file.read_text(encoding="utf-8")) if obs_file.exists() else []
         for step in steps:
             step = dict(step)
+            if "visible_contact_fields" in step:
+                step["visible_contact_fields"] = visible_contact_fields(step["visible_contact_fields"])
             step["visible_text"] = step.get("visible_text", "")[:600]
             observations.append({"test": name, "outcome": outcomes[name], **step})
     failing = [n for n, o in outcomes.items() if o != "ok"]

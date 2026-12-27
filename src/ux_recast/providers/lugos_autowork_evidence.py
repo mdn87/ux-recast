@@ -9,6 +9,22 @@ import tempfile
 import zlib
 
 
+_CONTACT_EXAMPLES = {
+    "Your name": ("", "Alex Morgan"),
+    "Email address": ("", "alex@", "alex@example.test"),
+    "What do you need help with?": ("", "Please help me change my delivery date."),
+}
+
+
+def visible_contact_fields(fields):
+    """Only the synthetic contact fixture's labeled, visible values are public."""
+    if not isinstance(fields, dict):
+        return {}
+    return {label: fields[label] if fields[label] in allowed else "[redacted]"
+            for label, allowed in _CONTACT_EXAMPLES.items()
+            if isinstance(fields.get(label), str)}
+
+
 def visible(record):
     if isinstance(record, str):
         return record
@@ -17,6 +33,8 @@ def visible(record):
     keys = ("step", "action", "visible", "visible_text", "visible_result", "text", "message",
             "stdin", "stdout", "stderr", "exit_code", "timed_out")
     result = {k: record[k] for k in keys if isinstance(record.get(k), (str, int, float))}
+    if fields := visible_contact_fields(record.get("visible_contact_fields")):
+        result["visible_contact_fields"] = fields
     focus = record.get("focused_element")
     if isinstance(focus, dict):
         result["focused_element"] = {k: focus[k] for k in ("tag", "text", "role", "name")

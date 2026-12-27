@@ -488,14 +488,14 @@ class _Pack:
         self.present = _walk(root)
         if "pack.json" not in self.present:
             raise ValueError("source pack has no pack.json")
-        m = _object(parse_json(_read(self.present["pack.json"], MAX_MANIFEST, "pack.json"), "pack.json"), "pack.json")
-        if m.get("schema") != "ux-recast/source-pack@1":
-            raise ValueError("pack.json must use schema ux-recast/source-pack@1")
+        raw = _read(self.present["pack.json"], MAX_MANIFEST, "pack.json")
+        m = _object(parse_json(raw, "pack.json"), "pack.json")
+        self.scoped = m.get("schema") == "ux-recast/source-pack@2"
+        if not self.scoped and m.get("schema") != "ux-recast/source-pack@1":
+            raise ValueError("pack.json must use schema ux-recast/source-pack@1 or ux-recast/source-pack@2")
         self.repository = m.get("repository")
         if not isinstance(self.repository, str) or not REPOSITORY.fullmatch(self.repository):
             raise ValueError("repository must be a GitHub owner/name")
-        self.accepted = {source["key"]: source for source in catalog["sources"]
-                         if _source_repository(source) == self.repository.casefold()}
         self.revision = _hex(m.get("revision"), 40, "revision")
         self.retrieved = m.get("retrieved")
         _time(self.retrieved, "retrieved")
@@ -506,14 +506,35 @@ class _Pack:
         self.source_review = {"status": review["status"], "reason": _text(review.get("reason"), "source_review reason")}
         self.license = _pin(m.get("license"), "license")
         _text(self.license.get("id"), "license id", 100)
-        self.readme = _pin(m.get("readme"), "readme")
+        if self.scoped:
+            # A submitted tree cannot vouch for its own commit, rights or scope.
+            groups = [g for g in catalog.get("ledger", {}).get("references", [])
+                      if g["repository"] == self.repository and g["license"] == self.license["id"]
+                      and g.get("reviewed_pack", {}).get("manifest_sha256") == sha256(raw).hexdigest()]
+            if len(groups) != 1 or catalog["schema"] != scenarios.V2:
+                raise ValueError("pack does not match a reviewed local manifest")
+            self.group = groups[0]
+            grant = self.group["reviewed_pack"]
+            if grant["revision"] != self.revision or grant["license_sha256"] != self.license["sha256"]:
+                raise ValueError("revision or license differs from reviewed scope")
+            self.accepted = {s["key"]: s for s in catalog["sources"] if s["key"] in grant["keys"]}
+        else:
+            self.accepted = {s["key"]: s for s in catalog["sources"]
+                             if _source_repository(s) == self.repository.casefold()}
+            if any(len(scenarios.destinations(s)) != 1 for s in self.accepted.values()):
+                raise ValueError("shared references require a reviewed source-pack@2")
+            self.readme = _pin(m.get("readme"), "readme")
         notices = _objects(m.get("notices", []), "notices", MAX_PACK_FILES)
         self.notices = {_pin(notice, "notice")["path"]: notice for notice in notices}
         self.tree = {}
+        tree_paths = set()
         for node in _objects(m.get("tree"), "tree", MAX_TREE):
             path = _pack_path(node.get("path"))
             if path in self.tree:
                 raise ValueError(f"tree repeats {path}")
+            if path.casefold() in tree_paths:
+                raise ValueError(f"tree paths collide at {path}")
+            tree_paths.add(path.casefold())
             self.tree[path] = _hex(node.get("blob"), 40, f"tree blob for {path}")
         if not self.tree:
             raise ValueError("tree cannot be empty")
@@ -528,9 +549,19 @@ class _Pack:
                 raise ValueError(f"source files collide: {key} at {path}")
             keys.add(key)
             folded.add(path.casefold())
-            for field in ("title", "destination", "task", "baseline", "variation"):
+            if self.scoped:
+                if key not in self.accepted or record.get("destination") != self.accepted[key]["destination"]:
+                    raise ValueError("file differs from reviewed destinations")
+            elif "destination" in record:
+                _text(record["destination"], f"{key} destination")
+            for field in ("title", "task", "baseline", "variation"):
                 if field in record:
                     _text(record[field], f"{key} {field}")
+        if self.scoped:
+            paths = [p["path"] for p in (self.license, *notices, *self.files)]
+            if (not keys or len(paths) != len(set(paths)) or set(paths) != self.tree.keys()
+                    or set(self.accepted) != set(grant["keys"])):
+                raise ValueError("inconsistent reviewed file inventory")
         self.reviews = _object(m.get("reviews"), "reviews")
         for key, item in self.reviews.items():
             if key not in keys:
@@ -658,14 +689,19 @@ class _Comparison:
         self.notice = self.holder = None
         if problems:
             self.blocked.append("license-unverified")
-        else:
+        elif not pack.scoped:
             self.notice, self.holder = _mit_notice(self.license_text)
             if self.holder is None or not _is_mit(pack.license["id"]):
                 self.blocked.append("license-unsupported")
-        self.readme_text, problems = pack.content(pack.readme)
-        if problems:
-            self.blocked.append("readme-unverified")
-        self.readme_skills = _linked_skills(self.readme_text or "", pack.repository)
+        if pack.scoped:
+            if any(pack.content(pin)[1] for pin in pack.notices.values()):
+                self.blocked.append("notice-unverified")
+            self.readme_skills = set()
+        else:
+            self.readme_text, problems = pack.content(pack.readme)
+            if problems:
+                self.blocked.append("readme-unverified")
+            self.readme_skills = _linked_skills(self.readme_text or "", pack.repository)
         self.diffs, self.records, self.units, self.changes = {}, {}, {}, []
         self.candidates = []
         matched = set()
@@ -686,7 +722,7 @@ class _Comparison:
                 change["status"] = "quarantined"
                 change["problems"].append("ambiguous-rename")
                 continue
-            if "duplicate_of" in change:
+            if "duplicate_of" in change and not self.pack.scoped:
                 owner = self.digests.setdefault(record["sha256"], key)
                 if owner != key:
                     change.update(status="duplicate", duplicate_of=owner)
@@ -741,7 +777,8 @@ class _Comparison:
                 change["kinds"].append("unchanged")
         change["destination"] = destination
         if text is not None:
-            problems += _legal_problems(pack, record["path"], text)
+            if not pack.scoped:
+                problems += _legal_problems(pack, record["path"], text)
             if prior is not None and not same:
                 self._compare_text(change, prior, text)
         if not same:
@@ -750,8 +787,9 @@ class _Comparison:
             problems.append("review-mismatch")
         change["problems"] = list(dict.fromkeys(problems))
         change["status"] = self._status(change, review, prior)
-        entry = self.entries.get(destination, {})
-        change["behavior"] = {"before": entry.get("variation"), "after": (review or {}).get("behavior", "unresolved")}
+        before = ({k: self.entries[k]["variation"] for k in destination} if isinstance(destination, list)
+                  else self.entries.get(destination, {}).get("variation"))
+        change["behavior"] = {"before": before, "after": (review or {}).get("behavior", "unresolved")}
         change["tests"] = (review or {}).get("tests", "unresolved")
         change["migration"] = (review or {}).get("migration", "unresolved")
         self.changes.append(change)
@@ -793,6 +831,8 @@ class _Comparison:
                 kind = "missing" if source["path"] in self.pack.tree else "removed"
                 self.changes.append({"key": key, "path": source["path"], "kinds": [kind], "status": "retained",
                                      "problems": [kind], "destination": source["destination"]})
+        if self.pack.scoped:
+            return
         seen = {change["path"] for change in self.changes}
         for path in sorted(self.tree_skills() - seen):
             self.changes.append({"key": None, "path": path, "kinds": ["new"], "status": "quarantined", "problems": ["missing"]})
@@ -801,6 +841,8 @@ class _Comparison:
         return {path for path in self.pack.tree if path.rpartition("/")[2] == "SKILL.md"}
 
     def inventory(self):
+        if self.pack.scoped:
+            return {"reviewed_sources": sorted(self.accepted), "files": len(self.pack.files)}
         tree = self.tree_skills()
         return {"tree_skills": len(tree), "readme_skills": len(self.readme_skills),
                 "readme_only": sorted(self.readme_skills - tree), "tree_only": sorted(tree - self.readme_skills)}
@@ -810,6 +852,10 @@ class _Comparison:
         if not self.records:
             return None
         catalog, pack = deepcopy(self.catalog), self.pack
+        if pack.scoped:
+            for group in catalog["ledger"]["references"]:
+                if group == pack.group:
+                    del group["reviewed_pack"]
         revision = catalog["revision"]
         catalog["revision"] = str(int(revision) + 1) if re.fullmatch(r"[0-9]{1,9}", revision) else f"{revision}-next"
         # Preserve the old evidence only in the rollback copy. Checks have to be
@@ -835,6 +881,9 @@ class _Comparison:
                 source.update({f: v for f, v in pins.items() if f in source})
                 if source.get("committed", "") is None:
                     del source["committed"]  # unknown for this revision, and the old value is wrong
+                if pack.scoped:
+                    source.pop("readme", None)
+                    continue
                 if isinstance(source.get("readme"), bool):
                     source["readme"] = listed
                 if not self._same_holder(source["attribution"]):
@@ -864,7 +913,8 @@ def _refresh(args, catalog, result):
     compared = _Comparison(pack, catalog)
     staged = [change["key"] for change in compared.changes if change["status"] == "staged"]
     report = {"repository": pack.repository, "revision": pack.revision,
-              "revision_binding": "declared by the pack; blobs match its tree, the commit was not checked",
+              "revision_binding": ("matched the reviewed local manifest, no remote commit check" if pack.scoped else
+                                   "declared by the pack; blobs match its tree, the commit was not checked"),
               "source_review": pack.source_review, "inventory": compared.inventory(),
               "changes": compared.changes, "staged": staged}
     result.update(report)
@@ -890,7 +940,7 @@ def _refresh(args, catalog, result):
     files = {"rollback/scenarios.json": previous}
     if candidate is not None:
         files["candidate/scenarios.json"] = _dump(candidate)
-    if compared.holder:
+    if compared.holder or (pack.scoped and not compared.blocked):
         files["upstream-license.txt"] = compared.license_text.encode("utf-8")
         files.update({f"diffs/{key}.diff": text.encode("utf-8") for key, text in compared.diffs.items()})
     proposal = {

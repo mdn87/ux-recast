@@ -15,7 +15,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from ux_recast.scenarios import BATU_NOTICE, uses_batu, validate
-from ux_recast.toolkit_artifacts import GROUPS
+from ux_recast.toolkit_artifacts import ASSET_NAMES
+from ux_recast.toolkit_maintenance import parse_json
 
 DEST = ROOT / "src" / "ux_recast" / "skill_data"
 TOOL_FORMAT = 1
@@ -125,7 +126,7 @@ def expected_files(root: Path = ROOT) -> dict[str, bytes]:
     files["tools/assets/gallery.html"] = _lf(source / "assets/gallery.html")
     references = "explore-interactions/references/"
     files[references + "scenarios.json"] = _lf(source / "references/scenarios.json")
-    scenarios = json.loads(files[references + "scenarios.json"])
+    scenarios = parse_json(files[references + "scenarios.json"], "scenarios.json")
     validate(scenarios)
     if uses_batu(scenarios):
         license_text = _lf(source / "references" / BATU_NOTICE)
@@ -137,10 +138,12 @@ def expected_files(root: Path = ROOT) -> dict[str, bytes]:
     if projected != catalog:
         raise ValueError("legacy titles or families drifted from the scenario catalog")
     files[references + "toolkit.json"] = projected
-    for name in ("library.html", "library.js", "frame.html", "runtime.js", "match.js",
-                 "verified-v1.json", *(group + ".js" for group in GROUPS)):
-        path = source / "assets/comparisons" / name
-        if path.is_symlink() or not path.resolve().is_relative_to(source.resolve()):
+    comparisons = source / "assets/comparisons"
+    if comparisons.is_symlink() or {p.name for p in comparisons.iterdir()} != set(ASSET_NAMES):
+        raise ValueError("comparison assets differ from the first-party inventory")
+    for name in ASSET_NAMES:
+        path = comparisons / name
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(source.resolve()):
             raise ValueError(f"unsafe comparison asset: {name}")
         files[f"tools/assets/comparisons/{name}"] = _lf(path)
     for entry in json.loads(catalog)["patterns"]:

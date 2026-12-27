@@ -61,9 +61,11 @@ class FlowTests(unittest.TestCase):
         self.observations.append({
             "step": label, "screenshot": filename,
             "visible_text": self.page.locator("body").inner_text(),
-            "name": self.page.get_by_label("Your name").input_value(),
-            "email": self.page.get_by_label("Email address").input_value(),
-            "request": self.page.get_by_label("What do you need help with?").input_value(),
+            "visible_contact_fields": {
+                prompt: control.input_value()
+                for prompt in ("Your name", "Email address", "What do you need help with?")
+                if (control := self.page.get_by_label(prompt)).is_visible()
+            },
             "focused_element": self.page.locator(":focus").evaluate("e => ({tag:e.tagName,id:e.id,text:e.textContent})")
                 if self.page.locator(":focus").count() else None,
         })

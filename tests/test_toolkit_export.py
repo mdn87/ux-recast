@@ -21,8 +21,8 @@ def call(capsys, *args, error=None):
 def test_catalog_contract(capsys):
     view = ["--view", "scenarios"]
     entries = call(capsys, "list", *view)["entries"]
-    assert len(entries) == len({e["id"] for e in entries}) == 34
-    assert sum(e["kind"] == "comparison" for e in entries) == 28
+    assert len(entries) == len({e["id"] for e in entries}) == 36
+    assert sum(e["kind"] == "comparison" for e in entries) == 30
     sources = call(capsys, "list", *view, "--by-source")["sources"]
     assert len(sources) == 32 and sum(s["readme"] for s in sources) == 30
     item = call(capsys, "show", "focus-flow", "--by-source", *view)["entry"]
@@ -42,6 +42,8 @@ def test_catalog_contract(capsys):
 @pytest.mark.parametrize("key,surface,web", [
     ("button-to-progress", "web", True), ("return-to-record", "web", True),
     ("linked-queue-range", "web", True), ("specimen-inspection", "web", True),
+    ("tree-navigation", "web", True), ("responsive-board", "web", True),
+    ("canvas-navigation", "web", True), ("inline-preview", "web", True),
     ("ui-casing", "web", False), ("cursor-craft", "web", False),
     ("return-to-record", "mobile", False),
 ])
@@ -53,6 +55,9 @@ def test_portable_export(capsys, tmp_path, key, surface, web):
     names = {"README.md", "states.json", "checks.json", "NOTICE.txt", "descriptor.json"}
     if web:
         names |= {"plain.html", "enhanced.html"}
+    extra = {"canvas-navigation": "dependencies", "inline-preview": "retarget"}.get(key)
+    if extra:
+        names.update({f"{extra}-states.json", f"{extra}-checks.json"})
     assert {x.name for x in folder.iterdir()} == names
     verify = ["verify", "--in", str(folder)]
     assert call(capsys, *verify)["status"] == "verified"
