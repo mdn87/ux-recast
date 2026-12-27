@@ -1,6 +1,6 @@
 {
-  "schema": "ux-recast/scenarios@1",
-  "revision": "1",
+  "schema": "ux-recast/scenarios@2",
+  "revision": "2",
   "families": ["Continuity", "Feedback", "Data", "Layout", "Manipulation", "Live content", "Language and illustration", "Visual boundaries"],
   "surfaces": ["web", "desktop", "mobile", "cli", "tui", "custom"],
   "redirects": {"export-twice": "button-to-progress"},
@@ -823,7 +823,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "return-to-record",
         "variants": ["plain", "enhanced"],
@@ -964,7 +964,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "origin-aware-menu",
         "variants": ["plain", "enhanced"],
@@ -1119,7 +1119,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "route-return",
         "variants": ["plain", "enhanced"],
@@ -1230,7 +1230,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "breadcrumb-collapse",
         "variants": ["plain", "enhanced"],
@@ -1489,7 +1489,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "button-to-progress",
         "variants": ["plain", "enhanced"],
@@ -1682,7 +1682,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "skeleton-handoff",
         "variants": ["plain", "enhanced"],
@@ -1815,7 +1815,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "recover-notice",
         "variants": ["plain", "enhanced"],
@@ -1920,7 +1920,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "liquid-heart",
         "variants": ["plain", "enhanced"],
@@ -2103,7 +2103,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "data-table",
         "variants": ["plain", "enhanced"],
@@ -2258,7 +2258,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "date-range",
         "variants": ["plain", "enhanced"],
@@ -2369,7 +2369,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "series-change",
         "variants": ["plain", "enhanced"],
@@ -2480,7 +2480,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "request-fit",
         "variants": ["plain", "enhanced"],
@@ -2589,7 +2589,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "inline-preview",
         "variants": ["plain", "enhanced"],
@@ -2700,7 +2700,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "split-view",
         "variants": ["plain", "enhanced"],
@@ -2827,7 +2827,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "velocity-tilt",
         "variants": ["plain", "enhanced"],
@@ -2960,7 +2960,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "draft-commands",
         "variants": ["plain", "enhanced"],
@@ -3071,7 +3071,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "canvas-navigation",
         "variants": ["plain", "enhanced"],
@@ -3240,7 +3240,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "selection-align",
         "variants": ["plain", "enhanced"],
@@ -3351,7 +3351,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "live-reading",
         "variants": ["plain", "enhanced"],
@@ -3473,7 +3473,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "media-seek",
         "variants": ["plain", "enhanced"],
@@ -3595,7 +3595,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "show-consequence",
         "variants": ["plain", "enhanced"],
@@ -3727,7 +3727,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "check_ids": ["ux-writing-1", "ux-writing-2", "ux-writing-3"],
         "implementation": "unmeasured",
@@ -3835,7 +3835,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "check_ids": ["ui-casing-1", "ui-casing-2", "ui-casing-3"],
         "implementation": "unmeasured",
@@ -3932,7 +3932,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "check_ids": ["dimensional-icons-1", "dimensional-icons-2", "dimensional-icons-3"],
         "implementation": "unmeasured",
@@ -4027,7 +4027,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "check_ids": ["blended-strokes-1", "blended-strokes-2", "blended-strokes-3"],
         "implementation": "unmeasured",
@@ -4096,7 +4096,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "check_ids": ["cursor-craft-1", "cursor-craft-2", "cursor-craft-3"],
         "implementation": "unmeasured",
@@ -4165,7 +4165,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "check_ids": ["liquid-glass-1", "liquid-glass-2", "liquid-glass-3"],
         "implementation": "unmeasured",
@@ -4290,7 +4290,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "toggle-squash",
         "variants": ["plain", "enhanced"],
@@ -4417,7 +4417,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "hold-to-confirm",
         "variants": ["plain", "enhanced"],
@@ -4533,7 +4533,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "tab-pill-glide",
         "variants": ["plain", "enhanced"],
@@ -4682,7 +4682,7 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "search-expand",
         "variants": ["plain", "enhanced"],
@@ -4796,11 +4796,407 @@
       "evidence": {
         "status": "unmeasured",
         "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
-        "revision": "1",
+        "revision": "2",
         "surface": "web",
         "fixture": "magnetic-button",
         "variants": ["plain", "enhanced"],
         "check_ids": ["magnetic-button-1", "magnetic-button-2", "magnetic-button-3"],
+        "implementation": "unmeasured",
+        "rendered": "unmeasured",
+        "participants": "unmeasured",
+        "estimates": "unmeasured"
+      }
+    },
+    {
+      "id": "linked-queue-range",
+      "title": "Filter a queue by wait time",
+      "kind": "comparison",
+      "families": [
+        "Data"
+      ],
+      "surfaces": [
+        "web",
+        "desktop",
+        "mobile",
+        "cli",
+        "tui",
+        "custom"
+      ],
+      "task": "Find jobs waiting at least 5 but fewer than 15 minutes. Sort by longest wait, compare the two tied jobs and clear the filter.",
+      "baseline": "Set the lower and upper limits in minutes. Apply them to the counts and table together.",
+      "variation": "Drag across the distribution or move either handle. Preview a new range while the table keeps the last applied result.",
+      "costs": "Snapping and the exclusive upper bound need visible labels. A preview can disagree with the table until applied.",
+      "recovery": "Press Escape to discard a draft. Clear restores all six jobs in the current sort order.",
+      "limitations": "The six waits are fixed, whole minutes. This example makes no requests to a live queue.",
+      "inapplicable": "For categories with no numeric order, use discrete choices.",
+      "alternatives": {
+        "desktop": "Keep typed bounds and sortable column headings available alongside the brush.",
+        "mobile": "Use the number fields or tap an endpoint and then the chart. Allow vertical scrolling.",
+        "cli": "Accept inclusive minimum and exclusive maximum flags and print the selected job IDs.",
+        "tui": "Tab between the bounds. Apply with Enter and keep a visible sort indicator.",
+        "custom": "Keep one committed range and derive all counts and rows from the same job IDs."
+      },
+      "sources": [],
+      "runtime": "ux-recast/comparison@1",
+      "variants": [
+        {
+          "id": "linked-queue-range",
+          "variant": "plain"
+        },
+        {
+          "id": "linked-queue-range",
+          "variant": "enhanced"
+        }
+      ],
+      "fixture": "linked-queue-range",
+      "intents": [
+        {
+          "name": "Match a range to the exact jobs",
+          "required": [
+            [
+              "queue",
+              "job",
+              "jobs",
+              "chart"
+            ],
+            [
+              "filter",
+              "wait",
+              "waiting",
+              "range",
+              "brush"
+            ]
+          ],
+          "phrases": [
+            "filter queue",
+            "filter jobs",
+            "queue range",
+            "brush chart"
+          ],
+          "symptoms": [
+            "minutes",
+            "bounds",
+            "linked"
+          ],
+          "context": [
+            [
+              "wait",
+              "waiting",
+              "time"
+            ],
+            [
+              "table",
+              "jobs",
+              "sort"
+            ]
+          ],
+          "qualifier": []
+        }
+      ],
+      "exclusions": [
+        "music downloads",
+        "music chart",
+        "time series"
+      ],
+      "states": [
+        {
+          "previous": "all",
+          "event": "Edit bounds",
+          "precondition": "All six jobs visible",
+          "next": "draft",
+          "visible": "Preview 5 to under 15 minutes",
+          "focus": "Active input",
+          "announcement": "No committed change",
+          "side_effect": "Keep the current rows",
+          "recovery": "Escape restores applied bounds"
+        },
+        {
+          "previous": "draft",
+          "event": "Apply or release",
+          "precondition": "Whole minutes in increasing order",
+          "next": "filtered",
+          "visible": "B, C and D",
+          "focus": "Initiating control",
+          "announcement": "3 of 6 jobs",
+          "side_effect": "Apply both limits together",
+          "recovery": "Clear"
+        },
+        {
+          "previous": "draft",
+          "event": "Apply invalid limits",
+          "precondition": "Missing, fractional, equal, reversed or outside 0 to 21",
+          "next": "draft",
+          "visible": "Field error and previous rows",
+          "focus": "Initiating control",
+          "announcement": "Explain required limits",
+          "side_effect": "Preserve the prior result",
+          "recovery": "Correct limits or press Escape"
+        },
+        {
+          "previous": "filtered",
+          "event": "Sort by wait",
+          "precondition": "Three matching jobs",
+          "next": "sorted",
+          "visible": "C and D each wait ten minutes, B waits five",
+          "focus": "Sort button",
+          "announcement": "Longest first",
+          "side_effect": "Order by wait then job ID",
+          "recovery": "Sort again"
+        },
+        {
+          "previous": "sorted",
+          "event": "Select 6 to under 10",
+          "precondition": "No matching jobs",
+          "next": "empty",
+          "visible": "Zero jobs and full chart context",
+          "focus": "Initiating control",
+          "announcement": "0 of 6 jobs",
+          "side_effect": "Keep the empty selection",
+          "recovery": "Clear"
+        },
+        {
+          "previous": "empty",
+          "event": "Clear",
+          "precondition": "Any applied range",
+          "next": "all",
+          "visible": "All six jobs",
+          "focus": "Clear",
+          "announcement": "6 of 6 jobs",
+          "side_effect": "Keep sort order",
+          "recovery": "Set new limits"
+        }
+      ],
+      "checks": [
+        "5 to under 15 includes B and excludes E.",
+        "Sorting retains both ten-minute jobs under their original IDs.",
+        "Invalid bounds preserve the last valid rows. Escape restores the applied limits.",
+        "An empty result differs from Clear. The full range includes F at 20 minutes."
+      ],
+      "evidence": {
+        "status": "unmeasured",
+        "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
+        "revision": "2",
+        "surface": "web",
+        "fixture": "linked-queue-range",
+        "variants": [
+          "plain",
+          "enhanced"
+        ],
+        "check_ids": [
+          "linked-queue-range-1",
+          "linked-queue-range-2",
+          "linked-queue-range-3",
+          "linked-queue-range-4"
+        ],
+        "implementation": "unmeasured",
+        "rendered": "unmeasured",
+        "participants": "unmeasured",
+        "estimates": "unmeasured"
+      }
+    },
+    {
+      "id": "specimen-inspection",
+      "title": "Inspect a specimen before and after cutting",
+      "kind": "comparison",
+      "families": [
+        "Manipulation"
+      ],
+      "surfaces": [
+        "web",
+        "desktop",
+        "mobile",
+        "cli",
+        "tui",
+        "custom"
+      ],
+      "task": "Compare the rough and cut specimens. Identify the removed corner and find the hidden seam using the Side view.",
+      "baseline": "Choose a named view and landmark. Compare the two drawings at the same scale and angle.",
+      "variation": "Rotate both specimens together. Return to the saved view without losing the selected landmark.",
+      "costs": "Free rotation can hide a landmark or make two different edges look alike. Keep named views and a written comparison.",
+      "recovery": "Return to the last named view or choose Front. Reset restores the first specimen.",
+      "limitations": "These original illustrative shapes have authored correspondences. They do not measure real stones or predict cutting yield.",
+      "inapplicable": "Avoid claims about missing features on unregistered scans or from a single photograph.",
+      "alternatives": {
+        "desktop": "Keep focus on the view or landmark control while both drawings rotate.",
+        "mobile": "Offer named views and tap rotation controls alongside dragging. Stack the paired views on narrow screens.",
+        "cli": "List each named landmark, its presence at both stages and a useful view.",
+        "tui": "Move between landmarks with keys and show the two stage descriptions together.",
+        "custom": "Use one shared camera and fixed landmark identities. Distinguish hidden from removed."
+      },
+      "sources": [],
+      "runtime": "ux-recast/comparison@1",
+      "variants": [
+        {
+          "id": "specimen-inspection",
+          "variant": "plain"
+        },
+        {
+          "id": "specimen-inspection",
+          "variant": "enhanced"
+        }
+      ],
+      "fixture": "specimen-inspection",
+      "intents": [
+        {
+          "name": "Trace a landmark after cutting",
+          "required": [
+            [
+              "corner",
+              "specimen",
+              "ridge",
+              "stone",
+              "landmark"
+            ],
+            [
+              "cut",
+              "removed",
+              "orbit",
+              "inspect",
+              "rotate",
+              "cutting"
+            ]
+          ],
+          "phrases": [
+            "corner cut",
+            "inspect specimen",
+            "rotate specimen",
+            "inspect stone",
+            "removed corner"
+          ],
+          "symptoms": [
+            "away",
+            "hidden",
+            "rough"
+          ],
+          "context": [
+            [
+              "view",
+              "side",
+              "cut"
+            ],
+            [
+              "before",
+              "after",
+              "compare"
+            ]
+          ],
+          "qualifier": []
+        }
+      ],
+      "exclusions": [
+        "product photo",
+        "photo zoom"
+      ],
+      "states": [
+        {
+          "previous": "front",
+          "event": "Select L2",
+          "precondition": "Flint in Front view",
+          "next": "ridge",
+          "visible": "Retained ridge in both drawings",
+          "focus": "L2",
+          "announcement": "Ridge retained",
+          "side_effect": "Select by stable ID",
+          "recovery": "Select another landmark"
+        },
+        {
+          "previous": "ridge",
+          "event": "Choose Crown",
+          "precondition": "Ridge selected",
+          "next": "crown",
+          "visible": "Matched Crown drawings",
+          "focus": "Crown",
+          "announcement": "Crown view",
+          "side_effect": "Save this angle for return",
+          "recovery": "Choose Front"
+        },
+        {
+          "previous": "crown",
+          "event": "Rotate in Enhanced",
+          "precondition": "Crown saved",
+          "next": "free",
+          "visible": "Both stages rotate together",
+          "focus": "Rotation control",
+          "announcement": "Free view",
+          "side_effect": "Keep saved angle and selection",
+          "recovery": "Return to view or Escape"
+        },
+        {
+          "previous": "free",
+          "event": "Return to view",
+          "precondition": "A named view was saved",
+          "next": "crown",
+          "visible": "Exact Crown angle with L2 selected",
+          "focus": "Return to view",
+          "announcement": "Crown view",
+          "side_effect": "Restore both angles",
+          "recovery": "Choose another view"
+        },
+        {
+          "previous": "crown",
+          "event": "Select L1",
+          "precondition": "Flint selected",
+          "next": "corner",
+          "visible": "L1 removed from cut",
+          "focus": "L1",
+          "announcement": "Corner removed",
+          "side_effect": "Omit the cut marker",
+          "recovery": "Choose another landmark"
+        },
+        {
+          "previous": "corner",
+          "event": "Choose Front and select L3",
+          "precondition": "Flint selected",
+          "next": "hidden",
+          "visible": "Seam hidden",
+          "focus": "L3",
+          "announcement": "Hidden from Front",
+          "side_effect": "Keep the seam in the list",
+          "recovery": "Choose Side"
+        },
+        {
+          "previous": "hidden",
+          "event": "Choose Side",
+          "precondition": "L3 selected",
+          "next": "side",
+          "visible": "Seam on both stages",
+          "focus": "Side",
+          "announcement": "Seam retained",
+          "side_effect": "Reveal both markers",
+          "recovery": "Choose Front"
+        },
+        {
+          "previous": "side",
+          "event": "Choose Jasper",
+          "precondition": "Second specimen available",
+          "next": "front",
+          "visible": "Jasper retains L1 and loses L4",
+          "focus": "Jasper",
+          "announcement": "Jasper in Front view",
+          "side_effect": "Restore Front and the initial selection",
+          "recovery": "Choose Flint"
+        }
+      ],
+      "checks": [
+        "Flint loses L1. Jasper loses L4. No removed landmark has a cut marker.",
+        "The seam is hidden in Front and visible on both stages in Side.",
+        "Return restores the same view and selected ridge. The paired drawings keep a common scale."
+      ],
+      "evidence": {
+        "status": "unmeasured",
+        "reason": "Proposed fixture outcomes only. No rendered, device or participant observations are included.",
+        "revision": "2",
+        "surface": "web",
+        "fixture": "specimen-inspection",
+        "variants": [
+          "plain",
+          "enhanced"
+        ],
+        "check_ids": [
+          "specimen-inspection-1",
+          "specimen-inspection-2",
+          "specimen-inspection-3"
+        ],
         "implementation": "unmeasured",
         "rendered": "unmeasured",
         "participants": "unmeasured",
@@ -5008,5 +5404,85 @@
       "slowly": "slow",
       "delayed": "slow"
     }
+  },
+  "ledger": {
+    "schema": "ux-recast/source-ledger@1",
+    "authored": {
+      "return-to-record": "comparison",
+      "origin-aware-menu": "comparison",
+      "route-return": "comparison",
+      "breadcrumb-collapse": "comparison",
+      "button-to-progress": "comparison",
+      "skeleton-handoff": "comparison",
+      "recover-notice": "comparison",
+      "liquid-heart": "comparison",
+      "data-table": "comparison",
+      "date-range": "comparison",
+      "series-change": "comparison",
+      "request-fit": "comparison",
+      "inline-preview": "comparison",
+      "split-view": "comparison",
+      "velocity-tilt": "comparison",
+      "draft-commands": "comparison",
+      "canvas-navigation": "comparison",
+      "selection-align": "comparison",
+      "live-reading": "comparison",
+      "media-seek": "comparison",
+      "show-consequence": "comparison",
+      "ux-writing": "guide",
+      "ui-casing": "guide",
+      "dimensional-icons": "guide",
+      "blended-strokes": "guide",
+      "cursor-craft": "caution",
+      "liquid-glass": "caution",
+      "toggle-squash": "comparison",
+      "hold-to-confirm": "comparison",
+      "tab-pill-glide": "comparison",
+      "search-expand": "comparison",
+      "magnetic-button": "comparison",
+      "linked-queue-range": "comparison",
+      "specimen-inspection": "comparison"
+    },
+    "references": [
+      {
+        "repository": "batuhankarasakal/Skills",
+        "license": "MIT",
+        "notice": "batu-license.txt",
+        "destinations": {
+          "focus-flow": "return-to-record",
+          "list-motion": "return-to-record",
+          "surface-morph": "origin-aware-menu",
+          "page-transitions": "route-return",
+          "breadcrumb-trails": "breadcrumb-collapse",
+          "interaction-states": "button-to-progress",
+          "perceived-speed": "skeleton-handoff",
+          "toast-stack": "recover-notice",
+          "icon-morphs": "liquid-heart",
+          "table-behaviors": "data-table",
+          "data-formatting": "data-table",
+          "date-craft": "date-range",
+          "typography-details": "data-table",
+          "chart-motion": "series-change",
+          "responsive-strategy": "request-fit",
+          "hover-intent": "origin-aware-menu",
+          "hover-picture-in-picture": "inline-preview",
+          "resizable-panels": "split-view",
+          "drag-physics": "velocity-tilt",
+          "editor-craft": "draft-commands",
+          "canvas-navigation": "canvas-navigation",
+          "marquee-select": "selection-align",
+          "smart-guides": "selection-align",
+          "text-motion": "live-reading",
+          "media-controls": "media-seek",
+          "ux-writing": "ux-writing",
+          "line-illustrations": "show-consequence",
+          "ui-casing": "ui-casing",
+          "dimensional-icons": "dimensional-icons",
+          "blended-strokes": "blended-strokes",
+          "cursor-craft": "cursor-craft",
+          "liquid-glass": "liquid-glass"
+        }
+      }
+    ]
   }
 }

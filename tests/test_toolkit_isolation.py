@@ -40,6 +40,14 @@ def press_step(page, n):
     expect(page.locator("#events li")).to_have_count(n)
 
 
+def test_legacy_fragment_opens_exact_variant(page, library):
+    from playwright.sync_api import expect
+    page.goto(library + "#export-twice/enhanced")
+    ready(page)
+    expect(page.locator('#results [data-id="button-to-progress"]')).to_have_attribute("aria-current", "true")
+    expect(page.locator("#enhanced")).to_have_attribute("aria-pressed", "true")
+
+
 def test_gallery_search_and_replay(page, library):
     from playwright.sync_api import expect
     page.goto(library)
@@ -170,4 +178,4 @@ def test_all_comparisons_play_in_gallery_and_from_disk(page, library, tmp_path):
             ready(page)
             assert not page.locator("#events li").count()
         page.goto(library)
-    assert len(seen) == 26
+    assert len(seen) == 28

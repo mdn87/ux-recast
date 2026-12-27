@@ -13,6 +13,10 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from ux_recast.scenarios import BATU_NOTICE, uses_batu, validate
+from ux_recast.toolkit_artifacts import GROUPS
+
 DEST = ROOT / "src" / "ux_recast" / "skill_data"
 TOOL_FORMAT = 1
 GITHUB_BASE = "https://github.com/mdn87/ux-recast/blob/main/docs/"
@@ -119,20 +123,22 @@ def expected_files(root: Path = ROOT) -> dict[str, bytes]:
     source = root / "skills/explore-interactions"
     catalog = _lf(source / "references/toolkit.json")
     files["tools/assets/gallery.html"] = _lf(source / "assets/gallery.html")
-    for name in ("scenarios.json", "batu-license.txt"):
-        files[f"explore-interactions/references/{name}"] = _lf(source / "references" / name)
     references = "explore-interactions/references/"
+    files[references + "scenarios.json"] = _lf(source / "references/scenarios.json")
     scenarios = json.loads(files[references + "scenarios.json"])
-    license_text = files[references + "batu-license.txt"]
-    pin = scenarios["provenance"]["license_pin"]
-    if len(license_text) != pin["bytes"] or sha256(license_text).hexdigest() != pin["sha256"]:
-        raise ValueError("Batu license does not match the reviewed source")
+    validate(scenarios)
+    if uses_batu(scenarios):
+        license_text = _lf(source / "references" / BATU_NOTICE)
+        pin = scenarios["provenance"]["license_pin"]
+        if len(license_text) != pin["bytes"] or sha256(license_text).hexdigest() != pin["sha256"]:
+            raise ValueError("Batu license does not match the reviewed source")
+        files[references + BATU_NOTICE] = license_text
     projected = compatibility_view(json.loads(catalog), scenarios)
     if projected != catalog:
         raise ValueError("legacy titles or families drifted from the scenario catalog")
     files[references + "toolkit.json"] = projected
     for name in ("library.html", "library.js", "frame.html", "runtime.js", "match.js",
-                 "continuity.js", "feedback.js", "data.js", "tools.js"):
+                 "verified-v1.json", *(group + ".js" for group in GROUPS)):
         path = source / "assets/comparisons" / name
         if path.is_symlink() or not path.resolve().is_relative_to(source.resolve()):
             raise ValueError(f"unsafe comparison asset: {name}")

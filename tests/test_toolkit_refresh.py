@@ -266,6 +266,43 @@ def test_path_change_keeps_the_immutable_key(pack, catalog, tmp_path, path, new_
     assert len(result["changes"]) == 2
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_competing_moves_cannot_overwrite_the_same_accepted_key(pack, catalog, tmp_path, reverse):
+    pack.drop("focus-flow")
+    for name in (["beta", "alpha"] if reverse else ["alpha", "beta"]):
+        pack.add(name, FOCUS).review(name)
+    result = refresh(pack, catalog, tmp_path / "out")
+    assert result["staged"] == []
+    claims = [row for row in result["changes"] if row.get("alias")]
+    assert len(claims) == 2
+    assert all(row["status"] == "quarantined" and "ambiguous-rename" in row["problems"] for row in claims)
+    assert not (tmp_path / "out/candidate").exists()
+
+
+@pytest.mark.parametrize("first", ["rejected", "deferred", "unreviewed", "mismatch", "accepted"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_only_eligible_reviews_compete_for_equal_bytes(pack, catalog, first, reverse):
+    for key in (["beta", "alpha"] if reverse else ["alpha", "beta"]):
+        pack.add(key, "# Shared\n", destination="route-return")
+    pack.review("beta")
+    if first == "mismatch":
+        pack.review("alpha", sha256="0" * 64)
+    elif first != "unreviewed":
+        pack.review("alpha", first)
+    result = refresh(pack, catalog)
+    winner = "alpha" if first == "accepted" else "beta"
+    assert result["staged"] == [winner]
+    rows = changes(result)
+    assert rows[winner]["duplicate_of"] is None
+    if first in ("rejected", "deferred"):
+        assert rows["alpha"]["status"] == first
+    elif first == "mismatch":
+        assert rows["alpha"]["status"] == "quarantined"
+    else:
+        other = "beta" if winner == "alpha" else "alpha"
+        assert rows[other]["duplicate_of"] == winner
+
+
 def test_aliases_with_identical_content_are_not_added_twice(pack, catalog):
     pack.add("focus-alias", FOCUS, destination="route-return").review("focus-alias")
     pack.add("fresh", "# Fresh\n", destination="route-return")
@@ -273,6 +310,20 @@ def test_aliases_with_identical_content_are_not_added_twice(pack, catalog):
     result = changes(refresh(pack, catalog))
     assert (result["focus-alias"]["status"], result["focus-alias"]["duplicate_of"]) == ("duplicate", "focus-flow")
     assert (result["fresh-copy"]["status"], result["fresh-copy"]["duplicate_of"]) == ("duplicate", "fresh")
+
+
+def test_new_reviewed_key_produces_a_readable_v2_candidate(pack, tmp_path):
+    from ux_recast import scenarios
+
+    current = load(Path("skills/explore-interactions/references/scenarios.json"))
+    pack.drop("focus-flow").drop("list-motion")
+    pack.add("approved-reference", "# New notes\n", destination="route-return").review("approved-reference")
+    result = refresh(pack, current, tmp_path / "proposal")
+    assert result["staged"] == ["approved-reference"]
+    candidate = load(tmp_path / "proposal/candidate/scenarios.json")
+    scenarios.validate(candidate)
+    assert candidate["ledger"]["references"][0]["destinations"]["approved-reference"] == "route-return"
+    assert load(tmp_path / "proposal/rollback/scenarios.json") == current
 
 
 def test_changed_content_is_diffed_and_adopted_only_when_that_text_was_reviewed(pack, catalog, tmp_path):

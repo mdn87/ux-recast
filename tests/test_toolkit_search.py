@@ -45,6 +45,8 @@ NEGATIVE = [
 ]
 # Held apart from the primary examples. Each row covers one authored intent.
 PARAPHRASES = [
+    ("linked-queue-range", "filter queue jobs by waiting minutes", "queue music downloads"),
+    ("specimen-inspection", "which corner was cut away", "zoom a product photo"),
     ("return-to-record", "list loses focus on return", "return to vinyl records"),
     ("return-to-record", "new rows shift my scroll anchor", "insert rows in a garden"),
     ("origin-aware-menu", "dropdown closes on the wrong trigger", "restaurant menu prices"),
@@ -138,14 +140,14 @@ def test_order_scope_and_explanations(catalog):
 def test_inventory_and_direct_lookup(catalog):
     assert scenarios.validate(catalog) is None
     sources, entries = catalog["sources"], catalog["entries"]
-    assert len(sources) == len(entries) == 32
+    assert len(sources) == 32 and len(entries) == 34
     # Freeze the independently checked 2026-12-26 source ledger, including the
     # per-file Git and SHA-256 pins, README membership and reviewed destinations.
     ledger = json.dumps(sources, sort_keys=True, separators=(",", ":")).encode()
     assert hashlib.sha256(ledger).hexdigest() == "087763ae2bf08cca3fd8bb1cb25c085322ec6cc2ccec654c6aa0c59257fb32e5"
     assert {s["key"] for s in sources if not s["readme"]} == {"icon-morphs", "breadcrumb-trails"}
     assert len({s["destination"] for s in sources}) == 27
-    assert Counter(e["kind"] for e in entries) == {"comparison": 26, "guide": 4, "caution": 2}
+    assert Counter(e["kind"] for e in entries) == {"comparison": 28, "guide": 4, "caution": 2}
     assert {(e["id"], i["name"]) for e in entries for i in e["intents"]} == {
         (key, scenarios.search(catalog, query)["matches"][0]["intent"])
         for key, query, _ in PARAPHRASES

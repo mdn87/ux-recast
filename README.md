@@ -14,7 +14,7 @@ Try the [three worked experiments](docs/evidence/interaction-experiments.md) to 
 
 ## UI toolkit
 
-Open the offline gallery to compare 26 pairs of working web examples. Four worked guides and two cautions cover writing, casing, recognition, borders, pointers and glass effects. The [scenario catalog](skills/explore-interactions/references/scenarios.json) maps 32 source skills onto these entries.
+Open the offline gallery to compare 28 pairs of working web examples, including linked queue filtering and guided specimen inspection. Four worked guides and two cautions cover writing, casing, recognition, borders, pointers and glass effects. The [scenario catalog](skills/explore-interactions/references/scenarios.json) lists the original examples and the 32 source skills that informed earlier entries.
 
 ```sh
 ux-recast toolkit gallery --view scenarios --out toolkit.html

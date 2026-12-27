@@ -61,6 +61,7 @@ tree, but the tree is not proven against the commit.
 """
 from __future__ import annotations
 
+from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from difflib import unified_diff
@@ -74,6 +75,8 @@ import stat
 import tempfile
 import unicodedata
 from urllib.parse import quote
+
+from ux_recast import scenarios
 
 ENDPOINT = "https://usedeft.dev/mcp"
 SURFACES = ("web", "desktop", "mobile", "cli", "tui", "custom")
@@ -647,7 +650,9 @@ class _Comparison:
         self.pack, self.catalog, self.accepted = pack, catalog, pack.accepted
         self.entries = {entry["id"]: entry for entry in catalog["entries"]}
         self.keys = {source["key"] for source in catalog["sources"]}
-        self.digests = {source["sha256"]: source["key"] for source in catalog["sources"]}
+        self.digests = {}
+        for source in sorted(catalog["sources"], key=lambda item: item["key"]):
+            self.digests.setdefault(source["sha256"], source["key"])
         self.blocked = ["source-refused"] if pack.source_review["status"] == "refused" else []
         self.license_text, problems = pack.content(pack.license)
         self.notice = self.holder = None
@@ -662,10 +667,32 @@ class _Comparison:
             self.blocked.append("readme-unverified")
         self.readme_skills = _linked_skills(self.readme_text or "", pack.repository)
         self.diffs, self.records, self.units, self.changes = {}, {}, {}, []
+        self.candidates = []
         matched = set()
         for record in pack.files:
             matched.add(self._file(record))
+        self._deduplicate()
         self._absent(matched)
+
+    def _deduplicate(self):
+        """Resolve equal bytes only after checking reviews, pins and acknowledgments."""
+        claims = Counter(change["key"] for change, _, _ in self.candidates if change["status"] == "staged")
+        # Existing pins win. Review staged changes before classifying pending aliases.
+        self.candidates.sort(key=lambda item: (item[0]["status"] != "staged",
+                                              item[0]["key"] not in self.accepted, item[0]["key"]))
+        for change, record, units in self.candidates:
+            key = change["key"]
+            if claims[key] > 1 and change["status"] == "staged":
+                change["status"] = "quarantined"
+                change["problems"].append("ambiguous-rename")
+                continue
+            if "duplicate_of" in change:
+                owner = self.digests.setdefault(record["sha256"], key)
+                if owner != key:
+                    change.update(status="duplicate", duplicate_of=owner)
+                    continue
+            if change["status"] == "staged":
+                self.records[key], self.units[key] = record, units
 
     def _prior(self, record):
         """The accepted source this file continues, following a moved file to its old key."""
@@ -718,9 +745,7 @@ class _Comparison:
             if prior is not None and not same:
                 self._compare_text(change, prior, text)
         if not same:
-            change["duplicate_of"] = self.digests.get(record["sha256"])
-            if not problems:
-                self.digests.setdefault(record["sha256"], key)
+            change["duplicate_of"] = None
         if review and review["disposition"] in ("accepted", "adapted") and review["sha256"] != record["sha256"]:
             problems.append("review-mismatch")
         change["problems"] = list(dict.fromkeys(problems))
@@ -730,9 +755,8 @@ class _Comparison:
         change["tests"] = (review or {}).get("tests", "unresolved")
         change["migration"] = (review or {}).get("migration", "unresolved")
         self.changes.append(change)
-        if change["status"] == "staged":
-            self.records[key] = record
-            self.units[key] = len(text.encode("utf-16-le")) // 2
+        if change["status"] in ("staged", "pending"):
+            self.candidates.append((change, record, len(text.encode("utf-16-le")) // 2))
         return key
 
     def _same_holder(self, attribution):
@@ -758,8 +782,6 @@ class _Comparison:
             return disposition
         if set(change["problems"]) - set((review or {}).get("acknowledge", [])):
             return "quarantined"
-        if change.get("duplicate_of"):
-            return "duplicate"
         if change["kinds"] == ["unchanged"] and (not review or prior["revision"] == self.pack.revision):
             return "unchanged"
         return "staged" if review else "pending"
@@ -802,7 +824,7 @@ class _Comparison:
                         evidence[field] = "unmeasured"
         sources = {source["key"]: source for source in catalog["sources"]}
         entries = {entry["id"]: entry for entry in catalog["entries"]}
-        for key, record in self.records.items():
+        for key, record in sorted(self.records.items()):
             pins = {"url": f"https://github.com/{pack.repository}/blob/{pack.revision}/{quote(record['path'])}",
                     "revision": pack.revision, **{f: record[f] for f in ("path", "blob", "sha256", "bytes")},
                     "utf16_units": self.units[key], "committed": pack.committed,
@@ -827,6 +849,11 @@ class _Comparison:
                 "disposition": entry.get("kind"), "readme": listed})
             if isinstance(entry.get("sources"), list):
                 entry["sources"].append(key)
+            if catalog["schema"] == scenarios.V2:
+                groups = [group for group in catalog["ledger"]["references"]
+                          if group["repository"] == pack.repository and group["license"] == pack.license["id"]]
+                if len(groups) == 1:
+                    groups[0]["destinations"][key] = entry["id"]
         return catalog
 
 
@@ -850,9 +877,16 @@ def _refresh(args, catalog, result):
         result["warnings"].append(f"Behavior, tests or migration notes are unresolved for: {', '.join(unresolved)}")
     if all(change["status"] == "unchanged" for change in compared.changes):
         return {**result, "status": "skipped", "reason": "no reviewed source changes to propose"}
+    candidate = compared.candidate()
+    if candidate is not None and (catalog["schema"] == scenarios.V2 or "matching" in catalog):
+        try:
+            scenarios.validate(candidate)
+        except ValueError:
+            result["warnings"].append("Incompatible proposal. Review the release inventory and source rights before migration.")
+            candidate = None
     if target is None:
         return {**result, "status": "preview", "reason": "no --out was given"}
-    candidate, previous = compared.candidate(), _dump(catalog)
+    previous = _dump(catalog)
     files = {"rollback/scenarios.json": previous}
     if candidate is not None:
         files["candidate/scenarios.json"] = _dump(candidate)
@@ -898,14 +932,14 @@ def add_commands(subparsers):
 
 
 def run(args, catalog, *, connect=None, now=None):
-    """Run one parsed command against a loaded ``ux-recast/scenarios@1`` catalog.
+    """Run one parsed command against a loaded scenario catalog.
 
     ``connect`` replaces the Deft connection and ``now`` the UTC clock in tests.
     """
-    if (not isinstance(catalog, dict) or catalog.get("schema") != "ux-recast/scenarios@1"
+    if (not isinstance(catalog, dict) or catalog.get("schema") not in (scenarios.V1, scenarios.V2)
             or not isinstance(catalog.get("revision"), str)
             or not all(isinstance(catalog.get(name), list) for name in ("sources", "entries"))):
-        raise ValueError("expected a ux-recast/scenarios@1 catalog")
+        raise ValueError("expected a supported UX Recast scenario catalog")
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     result = {"schema": "ux-recast/maintenance@1", "command": args.command, "status": "ok",
               "catalog_revision": catalog["revision"], "warnings": [], "saved": None}
