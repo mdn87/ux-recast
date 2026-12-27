@@ -21,8 +21,8 @@ def call(capsys, *args, error=None):
 def test_catalog_contract(capsys):
     view = ["--view", "scenarios"]
     entries = call(capsys, "list", *view)["entries"]
-    assert len(entries) == len({e["id"] for e in entries}) == 32
-    assert sum(e["kind"] == "comparison" for e in entries) == 26
+    assert len(entries) == len({e["id"] for e in entries}) == 34
+    assert sum(e["kind"] == "comparison" for e in entries) == 28
     sources = call(capsys, "list", *view, "--by-source")["sources"]
     assert len(sources) == 32 and sum(s["readme"] for s in sources) == 30
     item = call(capsys, "show", "focus-flow", "--by-source", *view)["entry"]
@@ -31,6 +31,8 @@ def test_catalog_contract(capsys):
     call(capsys, "show", "../../foo", *view, error="unknown")
     assert not call(capsys, "search", "filter coffee beans")["matches"]
     for query, key in [("people keep tapping Export twice", "button-to-progress"),
+                       ("filter queue jobs by waiting minutes", "linked-queue-range"),
+                       ("which corner was cut away", "specimen-inspection"),
                        ("keyboard focus returns to same row after insertion", "return-to-record")]:
         found = call(capsys, "search", query, *view)
         assert found["matches"][0]["id"] == key
@@ -39,6 +41,7 @@ def test_catalog_contract(capsys):
 
 @pytest.mark.parametrize("key,surface,web", [
     ("button-to-progress", "web", True), ("return-to-record", "web", True),
+    ("linked-queue-range", "web", True), ("specimen-inspection", "web", True),
     ("ui-casing", "web", False), ("cursor-craft", "web", False),
     ("return-to-record", "mobile", False),
 ])

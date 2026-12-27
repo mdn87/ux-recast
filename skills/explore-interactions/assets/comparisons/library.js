@@ -282,6 +282,8 @@
     open(entries[0],variant);
   } else {
     const [id,name] = location.hash.slice(1).split("/");
-    browse(id || "return-to-record",name);
+    let key = id || "return-to-record";
+    while (Object.hasOwn(catalog.redirects, key)) key = catalog.redirects[key];
+    browse(key,name);
   }
 })();

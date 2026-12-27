@@ -51,7 +51,8 @@ EXPECTED.update(f"ux_recast/skill_data/tools/assets/toolkit/{path.name}"
                 for path in (ROOT / "skills/explore-interactions/assets/toolkit").glob("*.html"))
 EXPECTED.update(f"ux_recast/skill_data/tools/assets/comparisons/{name}" for name in (
     "library.html", "library.js", "frame.html", "runtime.js", "match.js",
-    "continuity.js", "feedback.js", "data.js", "tools.js"))
+    "continuity.js", "feedback.js", "data.js", "tools.js",
+    "queue.js", "inspection.js", "verified-v1.json"))
 
 PROBE = r"""
 import json, pathlib, sys, tempfile

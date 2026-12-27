@@ -52,6 +52,7 @@ where = ["src"]
   "tools/assets/toolkit/*.html",
   "tools/assets/comparisons/*.html",
   "tools/assets/comparisons/*.js",
+  "tools/assets/comparisons/verified-v1.json",
   "tools/scripts/*.py",
 ]
 

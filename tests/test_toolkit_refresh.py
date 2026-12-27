@@ -312,6 +312,20 @@ def test_aliases_with_identical_content_are_not_added_twice(pack, catalog):
     assert (result["fresh-copy"]["status"], result["fresh-copy"]["duplicate_of"]) == ("duplicate", "fresh")
 
 
+def test_new_reviewed_key_produces_a_readable_v2_candidate(pack, tmp_path):
+    from ux_recast import scenarios
+
+    current = load(Path("skills/explore-interactions/references/scenarios.json"))
+    pack.drop("focus-flow").drop("list-motion")
+    pack.add("approved-reference", "# New notes\n", destination="route-return").review("approved-reference")
+    result = refresh(pack, current, tmp_path / "proposal")
+    assert result["staged"] == ["approved-reference"]
+    candidate = load(tmp_path / "proposal/candidate/scenarios.json")
+    scenarios.validate(candidate)
+    assert candidate["ledger"]["references"][0]["destinations"]["approved-reference"] == "route-return"
+    assert load(tmp_path / "proposal/rollback/scenarios.json") == current
+
+
 def test_changed_content_is_diffed_and_adopted_only_when_that_text_was_reviewed(pack, catalog, tmp_path):
     text = FOCUS + "Prefer the heading.\n"
     pack.change("focus-flow", text, FOCUS)

@@ -76,6 +76,8 @@ import tempfile
 import unicodedata
 from urllib.parse import quote
 
+from ux_recast import scenarios
+
 ENDPOINT = "https://usedeft.dev/mcp"
 SURFACES = ("web", "desktop", "mobile", "cli", "tui", "custom")
 # The reviewed public vocabulary: topic key -> exact query, related local entries.
@@ -847,6 +849,11 @@ class _Comparison:
                 "disposition": entry.get("kind"), "readme": listed})
             if isinstance(entry.get("sources"), list):
                 entry["sources"].append(key)
+            if catalog["schema"] == scenarios.V2:
+                groups = [group for group in catalog["ledger"]["references"]
+                          if group["repository"] == pack.repository and group["license"] == pack.license["id"]]
+                if len(groups) == 1:
+                    groups[0]["destinations"][key] = entry["id"]
         return catalog
 
 
@@ -870,9 +877,16 @@ def _refresh(args, catalog, result):
         result["warnings"].append(f"Behavior, tests or migration notes are unresolved for: {', '.join(unresolved)}")
     if all(change["status"] == "unchanged" for change in compared.changes):
         return {**result, "status": "skipped", "reason": "no reviewed source changes to propose"}
+    candidate = compared.candidate()
+    if candidate is not None and (catalog["schema"] == scenarios.V2 or "matching" in catalog):
+        try:
+            scenarios.validate(candidate)
+        except ValueError:
+            result["warnings"].append("Incompatible proposal. Review the release inventory and source rights before migration.")
+            candidate = None
     if target is None:
         return {**result, "status": "preview", "reason": "no --out was given"}
-    candidate, previous = compared.candidate(), _dump(catalog)
+    previous = _dump(catalog)
     files = {"rollback/scenarios.json": previous}
     if candidate is not None:
         files["candidate/scenarios.json"] = _dump(candidate)
@@ -918,14 +932,14 @@ def add_commands(subparsers):
 
 
 def run(args, catalog, *, connect=None, now=None):
-    """Run one parsed command against a loaded ``ux-recast/scenarios@1`` catalog.
+    """Run one parsed command against a loaded scenario catalog.
 
     ``connect`` replaces the Deft connection and ``now`` the UTC clock in tests.
     """
-    if (not isinstance(catalog, dict) or catalog.get("schema") != "ux-recast/scenarios@1"
+    if (not isinstance(catalog, dict) or catalog.get("schema") not in (scenarios.V1, scenarios.V2)
             or not isinstance(catalog.get("revision"), str)
             or not all(isinstance(catalog.get(name), list) for name in ("sources", "entries"))):
-        raise ValueError("expected a ux-recast/scenarios@1 catalog")
+        raise ValueError("expected a supported UX Recast scenario catalog")
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     result = {"schema": "ux-recast/maintenance@1", "command": args.command, "status": "ok",
               "catalog_revision": catalog["revision"], "warnings": [], "saved": None}

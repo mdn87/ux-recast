@@ -10,10 +10,12 @@ import stat
 import sys
 import tempfile
 
+from .scenarios import BATU_NOTICE, V1
+
 SCENARIOS = "explore-interactions/references/scenarios.json"
-CREDITS = "explore-interactions/references/batu-license.txt"
+CREDITS = "explore-interactions/references/" + BATU_NOTICE
 ASSETS = "tools/assets/comparisons/"
-GROUPS = ("continuity", "data", "feedback", "tools")
+GROUPS = ("continuity", "data", "feedback", "tools", "queue", "inspection")
 FORMAT = "ux-recast/scenario-export@1"
 SURFACES = ("web", "desktop", "mobile", "cli", "tui", "custom")
 
@@ -59,7 +61,12 @@ def _payloads(files, catalog, entry, surface):
     mode = execution(entry, surface)
     title = entry["title"]
     sources = [s for s in catalog["sources"] if s["key"] in entry["sources"]]
-    credits = "\n".join(f"{s['key']}  {s['url']}  {s['license']}" for s in sources)
+    credits = [f"{s['key']}  {s['url']}  {s['license']}  {s['attribution']}" for s in sources]
+    if catalog["schema"] == V1 and sources:
+        credits.append(files[CREDITS].decode("utf-8"))
+    for group in catalog.get("ledger", {}).get("references", []):
+        if set(group["destinations"]).intersection(entry["sources"]):
+            credits.append(files[CREDITS].decode("utf-8") if group["notice"] == BATU_NOTICE else group["notice"])
     details = [f"# {title}", f"Surface · {surface}", entry["task"]]
     if mode["execution"] == "web":
         details.append("Open plain.html or enhanced.html locally. Use Step, Play or the example controls.")
@@ -79,7 +86,7 @@ def _payloads(files, catalog, entry, surface):
         "checks.json": _json(entry["checks"]),
         "states.json": _json(entry["states"]),
         "NOTICE.txt": (b"UX Recast | Apache-2.0 | https://github.com/mdn87/ux-recast\n"
-                       + credits.encode() + b"\n\n" + files[CREDITS]),
+                       + "\n".join(credits).encode("utf-8") + b"\n"),
     }
     if mode["execution"] == "web":
         for side in ("plain", "enhanced"):
@@ -177,6 +184,14 @@ def verify(path, files, catalog):
     result = {"checked": sorted(names), "behavior": "unmeasured", "id": desc["id"],
               "internal_consistency": True, "export_revision": desc["catalog_revision"]}
     if desc["catalog_revision"] != catalog["revision"]:
+        if desc["catalog_revision"] == "1" and ASSETS + "verified-v1.json" in files:
+            # Frozen hashes of the original release's trusted descriptors. These
+            # bind the complete payload list above, including both offline pages.
+            pins = json.loads(files[ASSETS + "verified-v1.json"])
+            expected = pins.get(desc["id"], {}).get(desc["surface"])
+            if expected != hashlib.sha256(_json(desc)).hexdigest():
+                raise ValueError("export differs from trusted v1 release")
+            return {**result, "status": "verified"}
         return {**result, "status": "unverified", "reason": "Trusted catalog revision unavailable."}
     entry = next((x for x in catalog["entries"] if x["id"] == desc["id"]), None)
     if entry is None:

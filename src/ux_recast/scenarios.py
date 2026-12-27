@@ -18,6 +18,10 @@ _WORD = re.compile(r"[a-z0-9]+")
 _SLUG = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 _TERMS = re.compile(r"[a-z0-9]+(?: [a-z0-9]+)*")
 _RUNTIME = "ux-recast/comparison@1"
+V1 = "ux-recast/scenarios@1"
+V2 = "ux-recast/scenarios@2"
+BATU = "batuhankarasakal/Skills"
+BATU_NOTICE = "batu-license.txt"
 
 
 def _require(ok, message):
@@ -35,29 +39,63 @@ def _strings(items, *, empty=False, pattern=None):
             and len(set(items)) == len(items))
 
 
-def _index(rows, field, count):
-    _require(isinstance(rows, list) and len(rows) == count, field)
+def _index(rows, field, count=None):
+    _require(isinstance(rows, list) and (count is None or len(rows) == count), field)
     keys = [row[field] for row in rows]
-    _require(_strings(keys, pattern=_SLUG), f"duplicate or malformed {field}")
+    _require(_strings(keys, empty=field == "key", pattern=_SLUG), f"duplicate or malformed {field}")
     return dict(zip(keys, rows))
 
 
-def _validate_source(source, entry):
+def _references(ledger, entries, sources):
+    """The release inventory is reviewed separately from the content it describes."""
+    _require(ledger["schema"] == "ux-recast/source-ledger@1"
+             and ledger["authored"] == {k: e["kind"] for k, e in entries.items()}, "authored inventory")
+    references = {}
+    _require(isinstance(ledger["references"], list), "references")
+    for group in ledger["references"]:
+        repo = group["repository"]
+        _require(re.fullmatch(r"[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*", repo, re.ASCII)
+                 and group["license"] in ("MIT", "Apache-2.0") and _text(group["notice"])
+                 and isinstance(group["destinations"], dict) and group["destinations"], "reference scope")
+        _require((repo == BATU) == (group["notice"] == BATU_NOTICE)
+                 and (repo != BATU or group["license"] == "MIT"), "reference notice")
+        for key, destination in group["destinations"].items():
+            _require(key not in references and key in sources and destination in entries
+                     and sources[key]["destination"] == destination, "source destination")
+            references[key] = group
+    _require(references.keys() == sources.keys(), "reference inventory")
+    return references
+
+
+def uses_batu(catalog):
+    return catalog["schema"] == V1 or any(
+        group["repository"] == BATU for group in catalog["ledger"]["references"])
+
+
+def _validate_source(source, entry, reference=None):
     key = source["key"]
-    path = f"skills/{key}/SKILL.md"
+    if reference is None:
+        repo, path, license_id = BATU, f"skills/{key}/SKILL.md", "MIT"
+    else:
+        repo, path, license_id = reference["repository"], source["path"], reference["license"]
+        _require(all(re.fullmatch(r"[A-Za-z0-9_.-]+", part) and not part.endswith(".")
+                     and not re.fullmatch(r"(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])", part.split(".")[0])
+                     for part in path.split("/")), f"{key} path")
     revision = source["revision"]
     _require(source["path"] == path and re.fullmatch("[0-9a-f]{40}", revision)
-             and source["url"] == f"https://github.com/batuhankarasakal/Skills/blob/{revision}/{path}", key)
+             and source["url"] == f"https://github.com/{repo}/blob/{revision}/{path}", key)
     _require(re.fullmatch("[0-9a-f]{40}", source["blob"])
              and re.fullmatch("[0-9a-f]{64}", source["sha256"])
              and type(source["bytes"]) is int and source["bytes"] > 0, f"{key} pin")
-    _require(source["license"] == "MIT" and _text(source["attribution"]) and _text(source["title"]), key)
+    _require(source["license"] == license_id and _text(source["attribution"]) and _text(source["title"]), key)
     retrieved = date.fromisoformat(source["retrieved"])
     if "committed" in source:
         _require(retrieved >= datetime.fromisoformat(source["committed"]).date(), key)
-    _require(isinstance(source["readme"], bool), f"{key} README")
+    if reference is None or "readme" in source:
+        _require(isinstance(source["readme"], bool), f"{key} README")
     _require(source["family"] in entry["families"] and source["disposition"] == entry["kind"], key)
-    _require(entry["kind"] == "comparison" or key == entry["id"], key)
+    if reference is None:
+        _require(entry["kind"] == "comparison" or key == entry["id"], key)
 
 
 def _validate_intent(intent, key):
@@ -107,7 +145,7 @@ def _validate_entry(entry, catalog):
     _require("web" in entry["surfaces"] and set(entry["alternatives"]) == set(entry["surfaces"]) - {"web"}
              and all(_text(v) for v in entry["alternatives"].values()), f"{key} alternatives")
     mapped = [s["key"] for s in catalog["sources"] if s["destination"] == key]
-    _require(_strings(entry["sources"], empty="legacy" in entry)
+    _require(_strings(entry["sources"], empty=catalog["schema"] == V2 or "legacy" in entry)
              and set(mapped) == set(entry["sources"]), f"{key} sources")
     _require(_strings(entry["checks"]), key)
     _validate_states(entry["states"], key)
@@ -162,24 +200,29 @@ def _direct(catalog):
 def validate(catalog):
     """Check the release structure and links. Bundle verification checks actual file bytes."""
     try:
-        _require(catalog["schema"] == "ux-recast/scenarios@1" and
+        legacy = catalog["schema"] == V1
+        _require(catalog["schema"] in (V1, V2) and
                  re.fullmatch(r"[1-9][0-9]*", catalog["revision"]), "version")
-        _require(_strings(catalog["families"]) and len(catalog["families"]) == 8
+        _require(_strings(catalog["families"]) and (not legacy or len(catalog["families"]) == 8)
                  and catalog["surfaces"] == _SURFACES, "filters")
-        entries = _index(catalog["entries"], "id", 32)
-        sources = _index(catalog["sources"], "key", 32)
+        entries = _index(catalog["entries"], "id", 32 if legacy else None)
+        sources = _index(catalog["sources"], "key", 32 if legacy else None)
+        references = {} if legacy else _references(catalog["ledger"], entries, sources)
         provenance = catalog["provenance"]
-        _require(provenance["license"] == "Apache-2.0" and _text(provenance["attribution"])
-                 and re.fullmatch("[0-9a-f]{40}", provenance["legacy_revision"])
-                 and re.fullmatch("[0-9a-f]{64}", provenance["license_pin"]["sha256"]), "provenance")
-        for source in sources.values():
-            _validate_source(source, entries[source["destination"]])
+        _require(provenance["license"] == "Apache-2.0" and _text(provenance["attribution"]), "provenance")
+        if legacy or any("legacy" in e for e in entries.values()):
+            _require(re.fullmatch("[0-9a-f]{40}", provenance["legacy_revision"]), "legacy provenance")
+        if uses_batu(catalog):
+            _require(re.fullmatch("[0-9a-f]{64}", provenance["license_pin"]["sha256"]), "license pin")
+        for key, source in sources.items():
+            _validate_source(source, entries[source["destination"]], references.get(key))
         for entry in entries.values():
             _validate_entry(entry, catalog)
-        _require([sum(e["kind"] == kind for e in entries.values())
-                  for kind in ("comparison", "guide", "caution")] == [26, 4, 2]
-                 and len({s["destination"] for s in sources.values()}) == 27
-                 and sum("legacy" in e for e in entries.values()) == 10, "inventory")
+        if legacy:
+            _require([sum(e["kind"] == kind for e in entries.values())
+                      for kind in ("comparison", "guide", "caution")] == [26, 4, 2]
+                     and len({s["destination"] for s in sources.values()}) == 27
+                     and sum("legacy" in e for e in entries.values()) == 10, "inventory")
         spec = catalog["matching"]
         _require(spec["revision"] == "1"
                  and spec["scoring"] == {"exact": 11, "phrase": 5, "assembled": 4, "symptom": 3,
