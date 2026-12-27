@@ -264,7 +264,7 @@
       render();
       status.textContent = 'Find record B. Open it, change the list and return.';
     }
-    function restore() {
+    function restore(direct) {
       cancel();
       render();
       const index = saved.keys.indexOf(saved.key);
@@ -272,7 +272,7 @@
       const key = order.find(id => actions.has(id));
       const target = actions.get(key);
       if (target) place(box, target, saved.y);
-      focusHere(target || heading);
+      if (direct) focusHere(target || heading);
       const rank = [...actions.keys()].indexOf(key);
       const cue = enhanced && rank !== index ? ` Moved from position ${index + 1} to ${rank + 1}.` : '';
       say(key === saved.key ? `Returned to ${key}. ${actions.size} matches.${cue}`
@@ -318,8 +318,9 @@
         step('Remove B','remove'), step('Delay reply','delay'), step('Return while waiting','return'),
         step('Retry','retry'), step('Receive fresh list','fresh'), step('Ignore stale reply','stale')
       ],
-      act(action, value) {
-        if (action === 'reset') { reset(); filter.focus(); say(status.textContent); return; }
+      act(action, value, origin = 'direct') {
+        const direct = origin === 'direct';
+        if (action === 'reset') { reset(); if (direct) filter.focus(); say(status.textContent); return; }
         if (action === 'open' && !detail) {
           const key = typeof value === 'string' ? value : value?.key;
           const el = actions.get(key);
@@ -336,7 +337,7 @@
           jump.hidden = true;
           panel.hidden = false;
           title.textContent = key + ' · ' + el.textContent.slice(5);
-          title.focus();
+          if (direct) title.focus();
           say('Detail open. Return using the link or browser Back.');
         } else if (action === 'return' && detail) {
           navigate(false);
@@ -344,12 +345,12 @@
           panel.hidden = true;
           list.hidden = false;
           jump.hidden = false;
-          if (mode === 'ready') restore();
+          if (mode === 'ready') restore(direct);
           else {
             pending = version;
             wait.hidden = false;
             box.setAttribute('aria-busy', true);
-            retry.focus();
+            if (direct) retry.focus();
             say(mode === 'offline' ? 'Offline. Showing saved results. Retry when connected.'
               : 'Waiting for records. Showing saved results.');
           }
@@ -368,10 +369,10 @@
           if (newest) {
             const target = actions.get(newest.key);
             place(box,target,5);
-            focusHere(target);
+            if (direct) focusHere(target);
             say('Newest matching record · ' + newest.key);
           }
-          else heading.focus();
+          else if (direct) heading.focus();
         } else if (['filter','query','sort'].includes(action) && !detail && typeof value === 'string') {
           const pin = action === 'sort' && anchor();
           const field = ({filter,query:search,sort})[action];
@@ -380,13 +381,13 @@
           cancel();
           field.value = value;
           render(pin, action === 'sort');
-          if (restoreField) field.focus({preventScroll:true});
+          if (direct && restoreField) field.focus({preventScroll:true});
           say(`${actions.size} matching records.`);
         } else if (action === 'cancel' && pending) {
           const move = wait.contains(document.activeElement);
           cancel();
           saved = null;
-          if (move) heading.focus();
+          if (direct && move) heading.focus();
           say('Return cancelled. Continue with the saved results.');
         } else if ((action === 'delay' || action === 'offline') && detail) {
           mode = action;
@@ -402,7 +403,7 @@
             say('Still offline. Reconnect or retry before updating.');
             return;
           }
-          if (pending) restore();
+          if (pending) restore(direct);
           else if (detail) { mode = 'ready'; say('Latest records received.'); }
         }
       },
@@ -452,14 +453,14 @@
       'The marked channel follows the breakwater.', 'The last crossing leaves at six.',
       'The boardwalk loops past the inlet.', 'Watch from the western lookout.'
     ];
-    function arrive(text) {
+    function arrive(text, direct) {
       heading.classList.remove('arrive');
       heading.style.setProperty('--from', '-.45em');
       heading.textContent = text;
-      heading.focus();
+      if (direct) heading.focus();
       cue(heading,'arrive');
     }
-    function visit(i, position) {
+    function visit(i, position, direct) {
       if (!Number.isInteger(i) || !entries[i]) return;
       if (!index.hidden) center = list.clientHeight / 3;
       if (route !== i) y = Number.isFinite(position) ? position : center;
@@ -471,7 +472,7 @@
       detail.hidden = replies.hidden = false;
       retry.hidden = true;
       copy.textContent = 'Choose a reply or switch destinations.';
-      arrive('Loading ' + names[i]);
+      arrive('Loading ' + names[i], direct);
       say('Request ' + pending + ' is waiting for a reply.');
     }
     return {
@@ -479,10 +480,11 @@
         step('Receive first response','resolve',1),step('Finish Harbor map','resolve',2),
         step('Go back','back'),step('Open Tide tables again','visit',6),
         step('Cancel loading','back'),step('Receive late reply','resolve',3)],
-      act(action, value) {
-        if (action === 'visit') visit(value?.index ?? value, value?.y);
+      act(action, value, origin = 'direct') {
+        const direct = origin === 'direct';
+        if (action === 'visit') visit(value?.index ?? value, value?.y, direct);
         else if (action === 'note' && typeof value === 'string') draft.value = value;
-        else if (action === 'retry' && failed) visit(route,y);
+        else if (action === 'retry' && failed) visit(route,y,direct);
         else if (action === 'back' && route !== null) {
           const b = entries[route];
           navigate(false);
@@ -491,7 +493,7 @@
           detail.hidden = true;
           index.hidden = false;
           place(list, b, y);
-          focusHere(b);
+          if (direct) focusHere(b);
           const title = index.firstElementChild;
           title.style.setProperty('--from','.45em');
           cue(title, 'arrive');
@@ -505,7 +507,7 @@
           failed = action === 'fail';
           retry.hidden = !failed;
           copy.textContent = failed ? 'Could not load this entry. Retry or return to the list.' : notes[route];
-          arrive(names[route]);
+          arrive(names[route], direct);
           say(failed ? 'Request failed. Your note is saved here.' : 'Opened ' + names[route] + '.');
         }
       },
@@ -553,18 +555,19 @@
       steps:[step('Show ancestors','toggle'),step('Visit Coast','visit',1),
         step('Return to buoy log','return'),step('Show ancestors again','toggle'),
         step('Collapse the trail','toggle')],
-      act(action, value) {
+      act(action, value, origin = 'direct') {
+        const direct = origin === 'direct';
         if (action === 'toggle' && nav.contains(toggle)) {
           expanded = !expanded;
           draw();
-          toggle.focus();
+          if (direct) toggle.focus();
           say(expanded ? 'Full ancestry shown.' : 'Ancestors collapsed.');
         } else if ((action === 'visit' && Number.isInteger(value) && value >= 0 && value < level)
           || action === 'return') {
           level = action === 'return' ? path.length - 1 : value;
           expanded = false;
           draw();
-          heading.focus();
+          if (direct) heading.focus();
           say('Opened ' + path[level] + ' in the archive.');
         }
       },
@@ -794,7 +797,7 @@
       steps:[step('Preview the pier','open'),step('Choose left edge','move','left'),
         step('Dismiss preview','dismiss'), step('Preview again','open'),
         step('Choose right edge','move','right'),step('Return to the article','dismiss')],
-      act(action,value) {
+      act(action,value,origin = 'direct') {
         if (action === 'open') {
           if (open) return;
           open = true;
@@ -815,7 +818,7 @@
           rail.style.minHeight = '';
           source.setAttribute('aria-expanded',false);
           restoring = true;
-          focusHere(source);
+          if (origin === 'direct') focusHere(source);
           restoring = false;
           say('Preview closed. Back at North pier.');
         }

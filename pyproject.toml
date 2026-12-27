@@ -54,6 +54,7 @@ where = ["src"]
   "tools/assets/comparisons/*.js",
   "tools/assets/comparisons/verified-v1.json",
   "tools/assets/comparisons/verified-v2.json",
+  "tools/assets/comparisons/verified-v3.json",
   "tools/scripts/*.py",
 ]
 

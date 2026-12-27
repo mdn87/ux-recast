@@ -28,6 +28,8 @@ register("linked-queue-range", ({root, enhanced, emit, report, signal}) => {
     .handle:after {content:"";position:absolute;bottom:-8px;left:4px;width:16px;height:16px;border:2px solid white;
       box-sizing:border-box;border-radius:50%;background:#093d33;box-shadow:0 0 0 1px #093d33}
     .handle:focus {z-index:1}
+    #distribution.tight .handle {height:50%}
+    #distribution.tight #upper {top:50%}
     .ticks {position:relative;height:33px;margin:0 8px;font-size:.82rem}
     .ticks span {position:absolute;top:10px;transform:translateX(-50%);white-space:nowrap}
     @media(max-width:550px){.ticks span:last-child {transform:translateX(0)}}
@@ -70,6 +72,9 @@ register("linked-queue-range", ({root, enhanced, emit, report, signal}) => {
   const selected = () => jobs.filter(j => within(applied, j)).sort((a,b) =>
     (descending ? b.wait-a.wait : a.wait-b.wait) || a.id.localeCompare(b.id));
 
+  function separateHandles([a,b]) {
+    track.classList.toggle("tight", (b-a)*track.clientWidth/21 < handles[0].offsetWidth);
+  }
   function preview(range, write = true) {
     q("error").hidden = true;
     if (write) fields.forEach((field,i) => field.value = range[i]);
@@ -78,6 +83,7 @@ register("linked-queue-range", ({root, enhanced, emit, report, signal}) => {
     q("draft").textContent = valid(range) ? `Preview · ${describe(range)}. Apply to update results.` : "Enter two whole-minute limits.";
     if (!enhanced) return;
     const [a,b] = valid(range) ? range : applied;
+    separateHandles([a,b]);
     q("band").style.left = pct(a);
     q("band").style.width = pct(b-a);
     handles.forEach((handle,i) => {
@@ -174,6 +180,7 @@ register("linked-queue-range", ({root, enhanced, emit, report, signal}) => {
     // The gallery resizes its frame vertically as the draft message appears.
     window.addEventListener("resize", () => {
       if (drag && track.clientWidth !== drag.width) cancel();
+      else separateHandles(valid(inputs()) ? inputs() : applied);
     }, {signal});
   }
   preview(applied);

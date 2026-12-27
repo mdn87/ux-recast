@@ -51,11 +51,28 @@ register("canvas-navigation/dependencies", ({root, enhanced, emit, report}) => {
   <div class="relations"><section class="box" id="blockers"></section><section class="box" id="dependents"></section></div>
   <div class="row"><button id="removeWhatIf" class="primary">What if I remove this?</button>
     <label><input id="reciprocal" type="checkbox">Add a return edge E → C</label></div>
-  <p class="note" id="impact"></p>`);
+  <p class="note" id="impact"></p>
+  <details><summary>Recovery cases</summary>
+    <label><input type="checkbox" id="missingItem">Package (D) is unavailable</label>
+    <label><input type="checkbox" id="invalidEdges">Include a self-loop and a link to unknown X</label>
+  </details>
+  <p id="edgeWarning" role="status" hidden></p>`);
   let current = "C", direction = "both", reciprocal = false, simulate = false;
+  let missing = false, invalid = false;
   let zoom = 1, offset = 0;
   const history = [];
-  const edges = () => [...new Set(reciprocal ? [...seed,"EC"] : seed)];
+  const available = id => Object.hasOwn(names,id) && !(missing && id==="D");
+  function relationships() {
+    const valid = [], warnings = new Set();
+    for (const edge of new Set([...seed,...(reciprocal?["EC"]:[]),...(invalid?["CC","CX"]:[])])) {
+      const [a,b] = edge;
+      if (a===b) warnings.add("Ignored self-loop at "+a+".");
+      else if (!available(a) || !available(b)) warnings.add("Skipped links to unavailable "+(!available(a)?a:b)+".");
+      else valid.push(edge);
+    }
+    return {valid,warnings:[...warnings]};
+  }
+  const edges = () => relationships().valid;
   const outgoing = id => edges().filter(e => e[0] === id).map(e=>e[1]);
   const incoming = id => edges().filter(e => e[1] === id).map(e=>e[0]);
   function impact() {
@@ -86,7 +103,7 @@ register("canvas-navigation/dependencies", ({root, enhanced, emit, report}) => {
         stroke="${colors[type]}" stroke-width="2.4" stroke-dasharray="${type==="in"?"none":"5 4"}"
         marker-end="url(#tip-${type})" fill="none"/>`;
     });
-    const nodes = Object.keys(names).map(id=>{
+    const nodes = Object.keys(names).filter(available).map(id=>{
       const [x,y] = coords[id], active = id===current;
       return `<g data-pick="${id}" transform="translate(${x} ${y})">
         <rect x="-40" y="-22" width="80" height="44" rx="9" stroke="#42675e" fill="${active?"#125c50":"#fff"}"/>
@@ -95,6 +112,12 @@ register("canvas-navigation/dependencies", ({root, enhanced, emit, report}) => {
     map.innerHTML = `<defs>${marks.join("")}</defs>${links.join("")}${nodes.join("")}`;
   }
   function render() {
+    q("missingItem").checked = missing;
+    q("invalidEdges").checked = invalid;
+    const {warnings} = relationships();
+    q("edgeWarning").hidden = !warnings.length;
+    q("edgeWarning").textContent = warnings.join(" ");
+    for (const option of q("item").options) option.disabled = !available(option.value);
     q("item").value = current;
     q("direction").value = direction;
     q("reciprocal").checked = reciprocal;
@@ -113,7 +136,11 @@ register("canvas-navigation/dependencies", ({root, enhanced, emit, report}) => {
   q("direction").onchange = e => emit("direction",e.target.value);
   q("reciprocal").onchange = e => emit("cycle",e.target.checked);
   q("removeWhatIf").onclick = () => emit("impact",!simulate);
-  q("backToItem").onclick = () => { if (history.length) emit("previous"); };
+  q("backToItem").onclick = () => {
+    if (history.length) emit("previous"); else report("No earlier task to return to.");
+  };
+  q("missingItem").onchange = e => emit("missing",e.target.checked);
+  q("invalidEdges").onchange = e => emit("invalid",e.target.checked);
   root.onclick = e => {
     const item = e.target.closest("[data-item],[data-pick],[data-camera]");
     if (!item) return;
@@ -141,19 +168,25 @@ register("canvas-navigation/dependencies", ({root, enhanced, emit, report}) => {
         report(`View ${zoom*100}%. Still inspecting ${current}.`);
         return;
       }
-      if (action==="inspect" && Object.hasOwn(names,value) && value!==current) {
+      if (action==="inspect" && available(value) && value!==current) {
         history.push(current); current=value; simulate=false; offset=0;
       } else if (action==="previous" && history.length) {
         current=history.pop(); simulate=false; offset=0;
       } else if (action==="direction" && ["in","out","both"].includes(value)) direction=value;
       else if (action==="cycle") reciprocal=value===true;
+      else if (action==="invalid") invalid=value===true;
+      else if (action==="missing") {
+        missing=value===true;
+        for(let i=history.length-1;i>=0;--i) if(!available(history[i])) history.splice(i,1);
+        if(!available(current)) {current=history.pop() || "C";offset=0;simulate=false;}
+      }
       else if (action==="impact") simulate=value===true;
       else return;
       render();
       if (origin==="direct" && ["inspect","previous"].includes(action)) q("item").focus({preventScroll:true});
       report(q("impact").textContent);
     },
-    snapshot:()=>({current,blockers:incoming(current),dependents:outgoing(current),direction,reciprocal,simulate,zoom,offset})
+    snapshot:()=>({current,blockers:incoming(current),dependents:outgoing(current),direction,reciprocal,simulate,zoom,offset,missing,invalid})
   };
 });
 
@@ -186,7 +219,7 @@ register("inline-preview/retarget", ({root, enhanced, emit, report, reduced, sig
       <div class="row"><button id="dismissCard">Close</button><button id="dock">Dock left</button></div>
     </section></div>`);
   const card = q("detailCard");
-  let record = null, visible = false, dock = "right", transition = null, returnFocus = false;
+  let record = null, visible = false, dock = "right", transition = null;
   const rect = el => el.getBoundingClientRect();
   function settle() {
     const old = transition;
@@ -195,11 +228,6 @@ register("inline-preview/retarget", ({root, enhanced, emit, report, reduced, sig
     card.hidden = !visible;
     card.inert = false;
     q("hint").hidden = visible;
-    if (!visible && returnFocus) {
-      const opener = q("open"+record);
-      (opener && !opener.disabled ? opener : q("coastTitle")).focus({preventScroll:true});
-    }
-    returnFocus = false;
   }
   function change(action,value,origin) {
     if (action === "open" && !Object.hasOwn(names,value)) return;
@@ -210,7 +238,11 @@ register("inline-preview/retarget", ({root, enhanced, emit, report, reduced, sig
     if (action === "open") {record=value;visible=true;}
     else if (action === "close") visible=false;
     else if (action === "dock") dock=dock==="left"?"right":"left";
-    returnFocus = !visible && origin==="direct";
+    // Return focus before making the closing card inert. A later Tab belongs to the user.
+    if (!visible && origin==="direct") {
+      const opener = q("open"+record);
+      (opener && !opener.disabled ? opener : q("coastTitle")).focus({preventScroll:true});
+    }
     for (const id of Object.keys(names)) q("open"+id)?.setAttribute("aria-expanded",visible && record===id);
     card.hidden=false;
     card.inert=!visible;
@@ -240,9 +272,6 @@ register("inline-preview/retarget", ({root, enhanced, emit, report, reduced, sig
   q("dismissCard").onclick=()=>emit("close");
   q("dock").onclick=()=>emit("dock");
   root.onkeydown=e=>{if(e.key==="Escape" && visible){e.preventDefault();emit("close");}};
-  // Moving to another host control while closing relinquishes the focus return.
-  window.addEventListener("blur",()=>{returnFocus=false;},{signal});
-  root.addEventListener("focusin",e=>{if (!card.contains(e.target)) returnFocus=false;},{signal});
   let width = root.clientWidth;
   window.addEventListener("resize",()=>{
     if (transition && width !== root.clientWidth) settle();
@@ -271,11 +300,12 @@ register("tree-navigation", ({root, enhanced, emit, report}) => {
     #tree [aria-level="2"],#tree .child {margin-left:1.3rem;border-left:2px solid #a2bcb0}
     #tree [data-selected=true]{background:#def1e6}
     #tree [data-node]:focus-visible{outline-offset:-1px}
-    #tree button {border:1px solid transparent;background:transparent;color:#204c42;padding:3px 6px}
-    #tree button:hover{background:#fff;border-color:#91ae9e}
-    #tree [aria-pressed=true] {text-decoration:underline;font-weight:bold}
+    #tree :is(.branch,.through,.choose) {display:inline-flex;align-items:center;justify-content:center;min-height:38px;
+      border:1px solid transparent;background:transparent;color:#204c42;padding:3px 6px;border-radius:7px;cursor:pointer}
+    #tree :is(.branch,.through,.choose):hover{background:#fff;border-color:#91ae9e}
+    #tree [data-selected=true] .choose {text-decoration:underline;font-weight:bold}
     #tree .through {margin-left:auto;font-size:.82rem;font-weight:500;text-decoration:underline}
-    #tree .branch {width:36px;font-size:1.1rem;border-color:#91ae9e;background:white}
+    #tree [data-node] .branch {width:36px;font-size:1.1rem;border-color:#91ae9e;background:white}
     #tree .choose {display:flex;gap:6px;align-items:center}
     #requests {display:grid;gap:6px}
     #requests:empty{display:none}
@@ -284,8 +314,8 @@ register("tree-navigation", ({root, enhanced, emit, report}) => {
     #jump {width:10rem}
   </style>
   <div class="row"><label>Find visible item <input type="search" id="jump" autocomplete="off"></label><button id="find">Jump</button></div>
-  <p class="hint">${enhanced ? "Use arrows to explore, Space to select and Shift + arrows for a range. Type to jump." : "Expand branches and choose an item."} Use Select through here for a visible range.</p>
-  <div id="tree" role="${enhanced?"tree":"list"}" aria-label="Orchard"></div>
+  <p class="hint" id="treeHelp">${enhanced ? "Use arrows to explore, Space to select and Shift + arrows for a range. Type to jump." : "Expand branches and choose an item."} Use Select through here for a visible range.</p>
+  <div id="tree" role="${enhanced?"tree":"list"}" aria-label="Orchard" aria-describedby="treeHelp"></div>
   <div class="note"><strong id="selection"></strong><p id="path"></p></div>
   <section class="box"><h3>Simulate a delayed reply</h3>
     <p class="hint" id="loadStatus"></p><div id="requests"></div><button id="retry" hidden>Retry Q</button></section>`);
@@ -310,11 +340,14 @@ register("tree-navigation", ({root, enhanced, emit, report}) => {
       row.setAttribute("aria-label",id);
       row.setAttribute("aria-level",parent[id]?"2":"1");
     } else if (parent[id]) row.className="child";
-    row.innerHTML=`${branch?`<button id="toggle-${id}" class="branch" aria-label="Toggle ${id}"></button>`:""}
-      <button class="choose" id="choose-${id}" aria-label="Select ${id}"></button>
-      <button id="through-${id}" class="through" aria-label="Select through ${id}">Select through here</button>`;
+    // A tree item is one keyboard control. Its visible touch areas have the same actions.
+    const part=(name,style,label,text="")=>enhanced
+      ? `<span id="${name}-${id}" class="${style}" aria-hidden="true">${text}</span>`
+      : `<button id="${name}-${id}" class="${style}" aria-label="${label} ${id}">${text}</button>`;
+    row.innerHTML=(branch?part("toggle","branch","Toggle"):"")+
+      part("choose","choose","Select")+part("through","through","Select through","Select through here");
     tree.append(row);
-    if(enhanced) row.querySelectorAll("button").forEach(button=>button.tabIndex=-1);
+    if(enhanced) row.onclick=e=>{if (e.target===row) emit(e.shiftKey?"range":"select",id);};
     if(branch) q("toggle-"+id).onclick=()=>emit("toggle",id);
     q("choose-"+id).onclick=e=>emit(e.shiftKey?"range":"select",id);
     q("through-"+id).onclick=()=>emit("range",id);
@@ -328,16 +361,20 @@ register("tree-navigation", ({root, enhanced, emit, report}) => {
       if(enhanced){
         row.tabIndex=active===id?0:-1;
         row.setAttribute("aria-selected",chosen);
+        const siblings=ids.filter(k=>parent[k]===parent[id]);
+        if(ids.includes(id)){
+          row.setAttribute("aria-posinset",siblings.indexOf(id)+1);
+          row.setAttribute("aria-setsize",siblings.length);
+        }
       }
       if(Object.hasOwn(open,id)){
         const toggle=q("toggle-"+id);
         toggle.textContent=open[id]?"▾":"▸";
-        toggle.setAttribute("aria-expanded",open[id]);
-        if(enhanced) row.setAttribute("aria-expanded",open[id]);
+        (enhanced?row:toggle).setAttribute("aria-expanded",open[id]);
       }
       const check=q("choose-"+id);
       check.textContent=(chosen?"☑ ":"☐ ")+id;
-      check.setAttribute("aria-pressed",chosen);
+      if(!enhanced) check.setAttribute("aria-pressed",chosen);
     }
     q("row-Q").setAttribute("aria-busy",load==="loading");
     q("selection").textContent="Selected · "+(selection.join(", ")||"none");
@@ -404,6 +441,10 @@ register("tree-navigation", ({root, enhanced, emit, report}) => {
     report(message || (["reply","fail","empty","retry"].includes(action)?q("loadStatus").textContent:
       action==="move"?q("path").textContent:q("selection").textContent));
   }
+  if(enhanced) tree.addEventListener("focusin",e=>{
+    const id=e.target.dataset.node;
+    if(id && active!==id) emit("move",id);
+  });
   if(enhanced) tree.onkeydown=e=>{
     if(e.ctrlKey||e.altKey||e.metaKey) return;
     const ids=shown(),i=ids.indexOf(active);
@@ -532,7 +573,7 @@ register("responsive-board", ({root, enhanced, emit, report, signal}) => {
     document.addEventListener("keydown",e=>{if(e.key==="Escape")cancel();},{signal});
     window.addEventListener("resize",()=>{if(drag && board.clientWidth!==drag.width)cancel();},{signal});
   }
-  q("undoMove").onclick=()=>{if(undo.length)emit("undo");};
+  q("undoMove").onclick=()=>{if(undo.length) emit("undo"); else report("There is no move to undo.");};
   render();
   return {steps:[
     {label:"Move Assets after Build",action:"move",value:{id:"B",to:2}},

@@ -110,6 +110,30 @@ def test_specimens_keep_shared_frame_and_distinguish_hidden_from_removed(page, g
     assert "illustrative" in f.locator("#example").inner_text().lower()
 
 
+@pytest.mark.parametrize("side", ["plain", "enhanced"])
+def test_specimens_project_known_landmarks_to_registered_screen_positions(page, gallery, side):
+    """Independent Front and Side coordinates of the two original solids."""
+    f = open_pair(page, gallery, "specimen-inspection", side)
+    for name, removed, apex, seam in [
+        ("Flint", "L1", (-9, -9), (10, -9.5)),
+        ("Jasper", "L4", (14, -14), (10, -16.5)),
+    ]:
+        f.locator(f'[data-specimen="{name}"]').click()
+        for view, landmark, point in (("Front", "L2", apex), ("Side", "L3", seam)):
+            f.locator(f'[data-view="{view}"]').click()
+            for stage in ("rough", "cut"):
+                svg = f.locator(f"#{stage}")
+                if view == "Front":
+                    assert svg.locator(f'[data-marker="{removed}"]').count() == int(stage == "rough")
+                x, y = svg.locator(f'[data-marker="{landmark}"] circle').evaluate("""e=>{
+                    const box=e.ownerSVGElement.getBoundingClientRect(), marker=e.getBoundingClientRect();
+                    const scale=Math.min(box.width/236,box.height/202);
+                    return [(marker.x+marker.width/2-box.x-box.width/2)/scale,
+                            (marker.y+marker.height/2-box.y-box.height/2)/scale];
+                }""")
+                assert (x, y) == pytest.approx(point, abs=.1)
+
+
 def test_free_orbit_and_exact_return(page, gallery):
     f = open_pair(page, gallery, "specimen-inspection", "enhanced")
     f.locator('[data-landmark="L2"]').click()

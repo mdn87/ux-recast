@@ -17,7 +17,7 @@ CREDITS = "explore-interactions/references/" + BATU_NOTICE
 ASSETS = "tools/assets/comparisons/"
 GROUPS = ("continuity", "data", "feedback", "tools", "queue", "inspection", "exercises")
 ASSET_NAMES = ("library.html", "library.js", "frame.html", "runtime.js", "match.js",
-               "verified-v1.json", "verified-v2.json", *(group + ".js" for group in GROUPS))
+               "verified-v1.json", "verified-v2.json", "verified-v3.json", *(group + ".js" for group in GROUPS))
 LEGACY_FORMAT = "ux-recast/scenario-export@1"
 FORMAT = "ux-recast/scenario-export@2"
 SURFACES = ("web", "desktop", "mobile", "cli", "tui", "custom")
@@ -196,11 +196,21 @@ def verify(path, files, catalog):
         raise ValueError("invalid export descriptor")
     names = set(desc["files"])
     required = {"README.md", "checks.json", "states.json", "NOTICE.txt"}
-    if desc["catalog_revision"] == catalog["revision"]:
+    revision = desc["catalog_revision"]
+    current = revision == catalog["revision"]
+    trusted = False
+    if current:
         for entry in catalog["entries"]:
             if entry["id"] == desc["id"]:
                 required.update(f"{e['id']}-{part}.json" for e in entry.get("exercises", [])
                                 for part in ("checks", "states"))
+    elif revision in ("1", "2", "3") and ASSETS + f"verified-v{revision}.json" in files:
+        # A frozen descriptor binds its release's exercise names and every member digest.
+        pins = json.loads(files[ASSETS + f"verified-v{revision}.json"])
+        if pins.get(desc["id"], {}).get(desc["surface"]) != hashlib.sha256(raw).hexdigest():
+            raise ValueError(f"export differs from trusted v{revision} release")
+        trusted = True
+        required.update(name for name in names if name.endswith(("-checks.json", "-states.json")))
     if (names not in (required, required | {"plain.html", "enhanced.html"})
             or {f.name for f in path.iterdir()} != names | {"descriptor.json"}):
         raise ValueError("unexpected file set")
@@ -209,15 +219,9 @@ def verify(path, files, catalog):
         raise ValueError("export checksum mismatch")
     result = {"checked": sorted(names), "behavior": "unmeasured", "id": desc["id"],
               "internal_consistency": True, "export_revision": desc["catalog_revision"]}
-    if desc["catalog_revision"] != catalog["revision"]:
-        revision = desc["catalog_revision"]
-        if revision in ("1", "2") and ASSETS + f"verified-v{revision}.json" in files:
-            # Each frozen descriptor binds every payload, including both offline pages.
-            pins = json.loads(files[ASSETS + f"verified-v{revision}.json"])
-            expected = pins.get(desc["id"], {}).get(desc["surface"])
-            if expected != hashlib.sha256(raw).hexdigest():
-                raise ValueError(f"export differs from trusted v{revision} release")
-            return {**result, "status": "verified"}
+    if trusted:
+        return {**result, "status": "verified"}
+    if not current:
         return {**result, "status": "unverified", "reason": "Trusted catalog revision unavailable."}
     entry = next((x for x in catalog["entries"] if x["id"] == desc["id"]), None)
     if entry is None:
