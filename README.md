@@ -18,13 +18,14 @@ Open the offline gallery to compare 30 pairs of working web examples, including 
 
 ```sh
 ux-recast toolkit gallery --view scenarios --out toolkit.html
+ux-recast toolkit suggest "inspect dependencies" --gallery toolkit.html
 ux-recast toolkit search "people keep tapping Export twice" --view scenarios
 ux-recast toolkit show button-to-progress --view scenarios
 ux-recast toolkit export button-to-progress --view scenarios --out export-pair
 ux-recast toolkit verify --in export-pair
 ```
 
-Open `toolkit.html` locally. Start with Plain, try Step and switch to Enhanced at the same point. The examples simulate operations on synthetic data. Commands without `--view scenarios` still offer the original ten patterns and single-file export. See [using and extending the toolkit](docs/ui-toolkit.md).
+Open `toolkit.html` locally or use a suggestion’s direct links to the exact exercise. Suggestions include a simpler baseline, what the change could improve, when to skip it and an observable check. Autowork comparison is opt-in. Start with Plain, try Step and switch to Enhanced at the same point. The examples simulate operations on synthetic data. Commands without `--view scenarios` still offer the original ten patterns and single-file export. See [using and extending the toolkit](docs/ui-toolkit.md).
 
 ## Portable skills and cross-project checks
 

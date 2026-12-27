@@ -2,6 +2,20 @@
 
 Start with the moment that breaks down. When a person taps Export twice, can they tell the first request started? Would a steady label and a status line fix it? Compare those with the button changing into a progress indicator. If the service only reports "started" and "done", use those states and omit the percentage.
 
+## Start with a task
+
+```sh
+ux-recast toolkit suggest "inspect dependencies" --out review.html
+ux-recast toolkit suggest "reverse preview" --gallery review.html
+ux-recast toolkit suggest "select a range in a tree" --surface mobile
+```
+
+The offline shortlist contains up to three comparisons. Each names the exercise, its task, the simpler version, what the enhancement changes, why to try it, when to skip it, recovery and a check you can observe. The two web links open exactly that exercise on each side. Use `--out` to create a new gallery or `--gallery` to reuse a byte-identical gallery. With neither option the command writes nothing and returns relative links plus the command to create `gallery.html`. Other surfaces get written guidance. A miss, guide or caution produces no comparison.
+
+During Redesign stage 2, compare the options before committing to a design. Keep the selected and rejected options in the flow notes and keep them out of the fresh walkthrough. Suggestions are hypotheses. Check the actual product before deciding that one helped.
+
+For an optional second opinion, run `ux-recast toolkit suggest "inspect dependencies" --gallery review.html --autowork .` from the intended Git root with the optional MCP client and `lugos-mcp` installed. This explicitly requests one read-only Autowork comparison. The request names that workspace and sends synthetic catalog choices. It leaves the raw search phrase, files and session history out of the prompt. Autowork can choose a candidate and starting variant. It cannot change the supplied checks or insert links. An unavailable service, hold or unusable reply leaves the local ordering intact. An unknown outcome needs a run lookup before any retry. Neither discovery nor a walkthrough runs automatically.
+
 ## Compare two working approaches
 
 ```sh
@@ -27,12 +41,12 @@ In **Inspect a specimen before and after cutting** (`specimen-inspection`), comp
 
 ### Four more tasks to try
 
-- **Inspect dependencies** in `canvas-navigation`. Select Build. Brief and Assets are its prerequisites, Package and Test depend on it, and Deliver is affected indirectly. Try **What if I remove this?** and the optional return edge. The lists and the arrows describe the same immediate neighbors. The simulation never removes data.
+- **Inspect dependencies** in `canvas-navigation`. Select Build. Brief and Assets are its prerequisites, Package and Test depend on it, and Deliver is affected indirectly. Try **What if I remove this?** and the optional return edge. The lists and the arrows describe the same immediate neighbors. The simulation never removes data. Open Recovery cases to hide Package or test invalid edges. The diagram and lists exclude missing endpoints and self-loops.
 - **Reverse a preview** in `inline-preview`. Open North pier, close it and choose South inlet during the transition. Escape should return focus to South inlet. Enhanced retargets the current visible panel. Reduced motion makes the same change immediately.
 - **Tree navigation** in `tree-navigation`. Select Apricot, collapse P and select through Berry. The range starts at P. Expand Q, close it and try the delayed reply. Reopen Q and try Fail followed by Retry. Plain uses controls in a list. Enhanced also supports arrows, type-ahead and Shift with arrows.
 - **Responsive board** in `responsive-board`. Narrow the window, move B after C, then widen it. Only B and C swap positions. Enhanced adds four columns when there is space and an optional drag handle. Escape cancels a drag. Undo reverses the last committed edit. Nothing is saved.
 
-Use the exercise picker to keep the original canvas and inline preview tasks available. To share the other tasks, append `#canvas-navigation/enhanced/dependencies` or `#inline-preview/enhanced/retarget` to the gallery URL. For a standalone pair use `enhanced.html#dependencies` or `enhanced.html#retarget`. Each exercise has its own checks and state transitions. Guided playback keeps focus on the playback controls. Direct interaction uses the example's focus rules.
+The gallery updates the bookmark after a search or selection. Reopening it starts the selected task from its initial state. Use the exercise picker to keep the original canvas and inline preview tasks available. To share the other tasks, append `#canvas-navigation/enhanced/dependencies` or `#inline-preview/enhanced/retarget` to the gallery URL. For a standalone pair use `enhanced.html#dependencies` or `enhanced.html#retarget`. Each exercise has its own checks and state transitions. Guided playback keeps focus on the playback controls. Direct interaction uses the example's focus rules.
 
 ### Inventory and verification
 
@@ -40,9 +54,9 @@ The [catalog](../skills/explore-interactions/references/scenarios.json) has eigh
 
 Use `--surface desktop`, `mobile`, `cli`, `tui` or `custom` for transferable guidance. The written state tables and alternative controls do not prove native or physical-device behavior. An export for a non-web surface, guide or caution contains only documentation, checks, credits and a descriptor. For web comparisons it also includes `plain.html` and `enhanced.html`. Open either directly from disk.
 
-**Verification.** A trusted local installation checks the file set, paths, sizes and digests, then reproduces the export from that revision. Revision 3 writes `ux-recast/scenario-export@2`. Its descriptor binds the catalog, ledger, renderer assets, relevant source records and complete file set. Frozen descriptor hashes for [revision 1](../skills/explore-interactions/assets/comparisons/verified-v1.json) and [revision 2](../skills/explore-interactions/assets/comparisons/verified-v2.json) cover every earlier entry and surface. This catches changes even when the descriptor has also been rewritten. An unknown revision can only establish internal consistency. Verify never runs supplied HTML. Keep older wheels for reproducing older exports. Choose a new destination every time. Export refuses to replace existing files.
+**Verification.** A trusted local installation checks the file set, paths, sizes and digests, then reproduces the export from that revision. Verification checks integrity only. Browser behavior and user outcomes require separate evidence. Revisions 3 and 4 write `ux-recast/scenario-export@2`. Its descriptor binds the catalog, ledger, renderer assets, relevant source records and complete file set. Frozen descriptor hashes for [revision 1](../skills/explore-interactions/assets/comparisons/verified-v1.json), [revision 2](../skills/explore-interactions/assets/comparisons/verified-v2.json) and [revision 3](../skills/explore-interactions/assets/comparisons/verified-v3.json) cover every earlier entry and surface. This catches changes even when the descriptor has also been rewritten. An unknown revision can only establish internal consistency. Verify never runs supplied HTML. Keep older wheels for reproducing older exports. Choose a new destination every time. Export refuses to replace existing files.
 
-**Catalog versions.** The reader retains the original inventory checks for `ux-recast/scenarios@1`. Revisions 2 and 3 use `ux-recast/scenarios@2` and a release ledger. List each original entry and its kind under `ledger.authored`. External pins must also agree with their reviewed repository, license, notice and destination in `ledger.references`. Original examples can have an empty source list. Register each new executable factory in `toolkit_artifacts.GROUPS`, run `python scripts/sync_skill_data.py` and verify the packaged gallery and exports. Changing the catalog alone cannot add executable code.
+**Catalog versions.** The reader retains the original inventory checks for `ux-recast/scenarios@1`. Revisions 2 through 4 use `ux-recast/scenarios@2` and a release ledger. List each original entry and its kind under `ledger.authored`. External pins must also agree with their reviewed repository, license, notice and destination in `ledger.references`. Original examples can have an empty source list. Register each new executable factory in `toolkit_artifacts.GROUPS`, run `python scripts/sync_skill_data.py` and verify the packaged gallery and exports. Changing the catalog alone cannot add executable code.
 
 **Search.** The CLI and gallery share normalized terms, task groups, exclusions and scoring. Exact IDs, titles and source slugs resolve directly. Related intents need distinct concepts and enough supporting evidence. Ranked suggestions are deduplicated by destination, ordered by score and then ID, and capped at five. Exact lookups return all matches. A shared source has a sorted list of distinct IDs in both its `destination` field and the ledger. Use `show --view scenarios --by-source KEY` to see them and `export --view scenarios --by-source KEY --destination ID --out DIR` to export one. Try “filter coffee beans” for an abstention. A miss stays local. It cannot trigger Deft or the separate CSV guidance reader.
 

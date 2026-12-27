@@ -224,6 +224,7 @@
       "Example guidance · User benefit is unmeasured.";
     if (web) reset(false); else unmount();
     q("notes").replaceChildren(...[
+      ...(entry.advice ? [["Why compare these",entry.advice.why],["When to keep it simple",entry.advice.skip_when]] : []),
       ["Plain approach",entry.baseline],["Variation",entry.variation],
       ["Trade-offs",entry.costs],["Recovery",entry.recovery],
       [web ? "Other surfaces" : "Alternative controls",

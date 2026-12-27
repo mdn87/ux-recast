@@ -73,6 +73,8 @@ def _payloads(files, catalog, entry, surface):
             if notice not in credits:
                 credits.append(notice)
     details = [f"# {title}", f"Surface · {surface}", entry["task"]]
+    if "advice" in entry:
+        details += [entry["advice"]["why"], entry["advice"]["skip_when"]]
     if mode["execution"] == "web":
         details.append("Open plain.html or enhanced.html locally. Use Step, Play or the example controls.")
     else:
@@ -83,6 +85,8 @@ def _payloads(files, catalog, entry, surface):
     for extra in entry.get("exercises", []):
         details += ["## " + extra["title"], extra["task"], extra["baseline"], extra["variation"],
                     extra["costs"], extra["recovery"], extra["limitations"]]
+        if "advice" in extra:
+            details += [extra["advice"]["why"], extra["advice"]["skip_when"]]
         if mode["execution"] == "web":
             details.append(f"Open [Plain](plain.html#{extra['id']}) or [Enhanced](enhanced.html#{extra['id']}).")
     details.append("## Alternative controls")

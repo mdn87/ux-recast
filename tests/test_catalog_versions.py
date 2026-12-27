@@ -92,6 +92,7 @@ def test_legacy_projection_is_the_unchanged_first_release():
     old.update(schema="ux-recast/scenarios@1", revision="1", entries=old["entries"][:32])
     for entry in old["entries"]:
         entry.pop("exercises", None)
+        entry.pop("advice", None)
         entry["evidence"]["revision"] = "1"
     assert sha256(art._json(old)).hexdigest() == "012162fc3faa2255ce3c9a5047f62887657aee21f61dc29a82765e73aa3f4d2d"
     scenarios.validate(old)
